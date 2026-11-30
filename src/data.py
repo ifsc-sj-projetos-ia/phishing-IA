@@ -28,6 +28,15 @@ EXPECTED_FEATURES = [
 ]
 EXPECTED_COLUMNS = [*EXPECTED_FEATURES, TARGET_COLUMN]
 ALLOWED_VALUES = {-1, 0, 1}
+TERNARY_FEATURES = {
+    "url_length", "having_sub_domain", "sslfinal_state", "url_of_anchor",
+    "links_in_tags", "sfh", "web_traffic", "links_pointing_to_page",
+}
+FEATURE_ALLOWED_VALUES = {
+    column: ({-1, 0, 1} if column in TERNARY_FEATURES else {-1, 1})
+    for column in EXPECTED_FEATURES
+}
+FEATURE_ALLOWED_VALUES["redirect"] = {0, 1}
 
 
 class DatasetValidationError(ValueError):
@@ -61,8 +70,9 @@ def validate_dataset(data: pd.DataFrame, *, require_official_size: bool = False)
         raise DatasetValidationError(f"Colunas não numéricas: {non_numeric}.")
 
     invalid: dict[str, list[int | float]] = {}
+    allowed_by_column = {**FEATURE_ALLOWED_VALUES, TARGET_COLUMN: {-1, 1}}
     for column in EXPECTED_COLUMNS:
-        unexpected = sorted(set(data[column].unique().tolist()) - ALLOWED_VALUES)
+        unexpected = sorted(set(data[column].unique().tolist()) - allowed_by_column[column])
         if unexpected:
             invalid[column] = unexpected
     if invalid:

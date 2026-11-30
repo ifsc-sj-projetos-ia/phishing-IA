@@ -15,6 +15,7 @@ def grouped_fixture() -> pd.DataFrame:
         }
         row["url_length"] = (index % 3) - 1
         row["having_sub_domain"] = ((index // 2) % 3) - 1
+        row["redirect"] = index % 2
         row["result"] = -1 if index % 2 == 0 else 1
         rows.extend([row.copy(), row.copy()])
     return pd.DataFrame(rows, columns=EXPECTED_COLUMNS)
