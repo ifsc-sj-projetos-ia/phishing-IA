@@ -1,0 +1,19 @@
+{
+  "accuracy": 0.9616613418530351,
+  "precision_phishing": 0.9764705882352941,
+  "recall_phishing": 0.9364102564102564,
+  "f1_phishing": 0.956020942408377,
+  "roc_auc": 0.9952454453441296,
+  "true_negatives": 1194,
+  "false_positives": 22,
+  "false_negatives": 62,
+  "true_positives": 913,
+  "inference_seconds": 0.03408393400013665,
+  "inference_ms_per_row": 0.015556336832558946,
+  "selected_model": "Floresta (ajustada)",
+  "selection_metric": "F1 da classe phishing na validação cruzada agrupada",
+  "selected_cv_f1_mean": 0.9468031603621021,
+  "selected_cv_f1_std": 0.006346891153255106,
+  "final_fit_seconds": 0.4124670630003493,
+  "test_rows": 2191
+}

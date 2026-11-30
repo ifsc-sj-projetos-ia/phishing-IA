@@ -1,0 +1,68 @@
+{
+  "artifact": "models/phishing_detector.joblib",
+  "artifact_sha256": "144a0515886b18cce5da085fac73b71f55280d02bd156643e83abfacf05d0ab0",
+  "artifact_size_bytes": 3804816,
+  "selected_model": "Floresta (ajustada)",
+  "parameters": {
+    "max_depth": null,
+    "min_samples_leaf": 1,
+    "n_estimators": 200
+  },
+  "feature_columns": [
+    "having_ip_address",
+    "url_length",
+    "shortining_service",
+    "having_at_symbol",
+    "double_slash_redirecting",
+    "prefix_suffix",
+    "having_sub_domain",
+    "sslfinal_state",
+    "domain_registration_length",
+    "favicon",
+    "port",
+    "https_token",
+    "request_url",
+    "url_of_anchor",
+    "links_in_tags",
+    "sfh",
+    "submitting_to_email",
+    "abnormal_url",
+    "redirect",
+    "on_mouseover",
+    "rightclick",
+    "popupwindow",
+    "iframe",
+    "age_of_domain",
+    "dnsrecord",
+    "web_traffic",
+    "page_rank",
+    "google_index",
+    "links_pointing_to_page",
+    "statistical_report"
+  ],
+  "classes": [
+    0,
+    1
+  ],
+  "class_mapping": {
+    "original_-1": "phishing",
+    "original_1": "legítimo",
+    "internal_1": "phishing (classe positiva)",
+    "internal_0": "legítimo"
+  },
+  "python_version": "3.12.3",
+  "scikit_learn_version": "1.5.2",
+  "random_state": 42,
+  "split_strategy": "StratifiedGroupKFold com 5 dobras; uma dobra escolhida por proximidade de tamanho e proporção para teste. Vetores idênticos definem os grupos.",
+  "train_rows": 8864,
+  "test_rows": 2191,
+  "train_class_counts": {
+    "0": 4941,
+    "1": 3923
+  },
+  "test_class_counts": {
+    "0": 1216,
+    "1": 975
+  },
+  "selection_metric": "F1 da classe phishing na validação cruzada agrupada"
+}

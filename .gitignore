@@ -35,6 +35,7 @@ data/processed/*
 !data/processed/.gitkeep
 models/*
 !models/.gitkeep
+!models/metadata.json
 *.joblib
 *.pkl
 *.pickle
