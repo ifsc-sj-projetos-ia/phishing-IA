@@ -1,4 +1,4 @@
-"""Validação de entradas e inferência com o modelo local confiável."""
+"""Carregamento seguro do artefato e inferência a partir de uma URL."""
 
 from __future__ import annotations
 
@@ -8,80 +8,78 @@ from typing import Any
 import joblib
 import pandas as pd
 
-from src.data import EXPECTED_FEATURES, FEATURE_ALLOWED_VALUES, PROJECT_ROOT
+from src.data import PROJECT_ROOT
+from src.features import FEATURE_NAMES, FEATURE_SCHEMA_VERSION, extract_features
 
-MAX_INPUT_ROWS = 1_000
-MODEL_PATH = PROJECT_ROOT / "models" / "phishing_detector.joblib"
-PREDICTION_LABELS = {0: "Provavelmente legítimo", 1: "Possível phishing"}
-
-
-class InputValidationError(ValueError):
-    """Indica uma entrada que não pode ser usada com segurança pelo modelo."""
+MODEL_PATH = PROJECT_ROOT / "models" / "url_phishing_detector.joblib"
+ARTIFACT_SCHEMA_VERSION = 1
+PREDICTION_LABELS = {0: "Provavelmente legítima", 1: "Possível phishing"}
 
 
-def validate_input(data: pd.DataFrame, *, max_rows: int = MAX_INPUT_ROWS) -> pd.DataFrame:
-    """Valida esquema/tipos/valores e alinha a ordem das 30 entradas."""
-    if data.empty:
-        raise InputValidationError("O CSV não possui registros.")
-    if len(data) > max_rows:
-        raise InputValidationError(
-            f"O limite é de {max_rows} registros por análise; recebidos {len(data)}."
+class IncompatibleModelError(ValueError):
+    """Indica que o artefato não cumpre o contrato de inferência atual."""
+
+
+def validate_model_artifact(artifact: Any) -> dict[str, Any]:
+    """Impede inferência silenciosa com extrator, ordem ou rótulos incompatíveis."""
+
+    if not isinstance(artifact, dict) or set(artifact) != {"model", "metadata"}:
+        raise IncompatibleModelError(
+            "Artefato incompatível: esperados modelo e metadados versionados."
         )
-    if data.columns.duplicated().any():
-        duplicates = data.columns[data.columns.duplicated()].tolist()
-        raise InputValidationError(f"Há colunas duplicadas: {duplicates}.")
-    missing = [column for column in EXPECTED_FEATURES if column not in data.columns]
-    extra = [column for column in data.columns if column not in EXPECTED_FEATURES]
-    if missing or extra:
-        raise InputValidationError(
-            f"Esquema inválido. Colunas ausentes: {missing}; colunas extras: {extra}."
-        )
+    model = artifact["model"]
+    metadata = artifact["metadata"]
+    if not isinstance(metadata, dict):
+        raise IncompatibleModelError("Metadados do artefato são inválidos.")
 
-    aligned = data.loc[:, EXPECTED_FEATURES].copy()
-    for column in EXPECTED_FEATURES:
-        numeric = pd.to_numeric(aligned[column], errors="coerce")
-        if numeric.isna().any():
-            raise InputValidationError(f"A coluna `{column}` contém valor ausente ou não numérico.")
-        if not numeric.eq(numeric.round()).all():
-            raise InputValidationError(f"A coluna `{column}` deve conter somente inteiros.")
-        numeric = numeric.astype("int64")
-        invalid = sorted(set(numeric.unique()) - FEATURE_ALLOWED_VALUES[column])
-        if invalid:
-            allowed = sorted(FEATURE_ALLOWED_VALUES[column])
-            raise InputValidationError(
-                f"Valores inválidos em `{column}`: {invalid}. Permitidos: {allowed}."
+    expected = {
+        "artifact_schema_version": ARTIFACT_SCHEMA_VERSION,
+        "feature_schema_version": FEATURE_SCHEMA_VERSION,
+        "feature_names": FEATURE_NAMES,
+        "positive_class": 1,
+    }
+    for key, value in expected.items():
+        if metadata.get(key) != value:
+            raise IncompatibleModelError(
+                f"Artefato incompatível no campo '{key}'; treine o modelo novamente."
             )
-        aligned[column] = numeric
-    return aligned
 
-
-def load_model(path: Path = MODEL_PATH) -> Any:
-    """Carrega exclusivamente um artefato local indicado pelo código/chamador."""
-    if not path.is_file():
-        raise FileNotFoundError(
-            f"Modelo não encontrado em {path}. Execute `python -m src.train`."
-        )
-    model = joblib.load(path)
     required = ("predict", "predict_proba", "classes_")
     if any(not hasattr(model, attribute) for attribute in required):
-        raise TypeError("O artefato local não possui a interface de classificação esperada.")
-    if 1 not in list(model.classes_):
-        raise ValueError("O modelo local não possui a classe positiva interna 1.")
-    return model
+        raise IncompatibleModelError(
+            "O modelo não possui a interface de classificação esperada."
+        )
+    if list(model.classes_) != [0, 1]:
+        raise IncompatibleModelError("As classes internas do modelo devem ser [0, 1].")
+    model_features = list(getattr(model, "feature_names_in_", []))
+    if model_features != FEATURE_NAMES:
+        raise IncompatibleModelError(
+            "A ordem de atributos registrada no estimador é incompatível."
+        )
+    return artifact
 
 
-def predict_records(model: Any, data: pd.DataFrame) -> pd.DataFrame:
-    """Prevê classe e score de phishing de registros previamente codificados."""
-    aligned = validate_input(data)
-    predictions = model.predict(aligned)
-    classes = list(model.classes_)
-    positive_index = classes.index(1)
-    probabilities = model.predict_proba(aligned)[:, positive_index]
-    return pd.DataFrame(
-        {
-            "classe_interna": predictions.astype("int64"),
-            "resultado": [PREDICTION_LABELS[int(value)] for value in predictions],
-            "probabilidade_phishing": probabilities,
-        },
-        index=data.index,
-    )
+def load_model(path: Path = MODEL_PATH) -> dict[str, Any]:
+    """Carrega exclusivamente o artefato local produzido pelo treinamento."""
+
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"Modelo não encontrado em {path}. Execute python -m src.train."
+        )
+    return validate_model_artifact(joblib.load(path))
+
+
+def predict_url(artifact: Any, url: str) -> dict[str, float | int | str]:
+    """Extrai sinais da URL e retorna classe e score do modelo treinado."""
+
+    validated = validate_model_artifact(artifact)
+    model = validated["model"]
+    inputs = pd.DataFrame([extract_features(url)], columns=FEATURE_NAMES)
+    prediction = int(model.predict(inputs)[0])
+    positive_index = list(model.classes_).index(1)
+    phishing_score = float(model.predict_proba(inputs)[0, positive_index])
+    return {
+        "classe_interna": prediction,
+        "resultado": PREDICTION_LABELS[prediction],
+        "probabilidade_phishing": phishing_score,
+    }

@@ -37,6 +37,7 @@ FEATURE_NAMES = [
 _SCHEME_PATTERN = re.compile(r"^([A-Za-z][A-Za-z0-9+.-]*):")
 _HOST_LABEL_PATTERN = re.compile(r"^[a-z0-9-]+$")
 _EXTRACT = tldextract.TLDExtract(
+    cache_dir=None,
     suffix_list_urls=(),
     include_psl_private_domains=False,
 )

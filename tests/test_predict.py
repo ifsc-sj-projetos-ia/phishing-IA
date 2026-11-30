@@ -6,48 +6,57 @@ import joblib
 import pandas as pd
 import pytest
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.pipeline import Pipeline
 
-from src.data import EXPECTED_FEATURES, FEATURE_ALLOWED_VALUES
-from src.predict import InputValidationError, load_model, predict_records, validate_input
-
-
-def valid_inputs(rows: int = 2) -> pd.DataFrame:
-    records = []
-    for index in range(rows):
-        records.append(
-            {
-                column: sorted(FEATURE_ALLOWED_VALUES[column])[index % len(FEATURE_ALLOWED_VALUES[column])]
-                for column in EXPECTED_FEATURES
-            }
-        )
-    return pd.DataFrame(records, columns=EXPECTED_FEATURES)
+from src.features import FEATURE_NAMES, FEATURE_SCHEMA_VERSION, features_frame
+from src.predict import (
+    ARTIFACT_SCHEMA_VERSION,
+    IncompatibleModelError,
+    load_model,
+    predict_url,
+)
 
 
-def test_validation_aligns_column_order() -> None:
-    reversed_data = valid_inputs().loc[:, list(reversed(EXPECTED_FEATURES))]
-    validated = validate_input(reversed_data)
-    assert list(validated.columns) == EXPECTED_FEATURES
+def fitted_artifact() -> dict[str, object]:
+    urls = [
+        "safe.example/home",
+        "docs.example/guide",
+        "login-check.example/verify?id=999",
+        "192.0.2.1/account/update?token=123456",
+    ]
+    X = features_frame(urls)
+    y = pd.Series([0, 0, 1, 1])
+    model = Pipeline(
+        [("classifier", RandomForestClassifier(n_estimators=10, random_state=42))]
+    ).fit(X, y)
+    return {
+        "model": model,
+        "metadata": {
+            "artifact_schema_version": ARTIFACT_SCHEMA_VERSION,
+            "feature_schema_version": FEATURE_SCHEMA_VERSION,
+            "feature_names": FEATURE_NAMES,
+            "positive_class": 1,
+        },
+    }
 
 
-def test_validation_rejects_missing_and_invalid_values() -> None:
-    with pytest.raises(InputValidationError, match="ausentes"):
-        validate_input(valid_inputs().drop(columns="port"))
-    invalid = valid_inputs()
-    invalid.loc[0, "redirect"] = -1
-    with pytest.raises(InputValidationError, match="redirect"):
-        validate_input(invalid)
+def test_predict_url_extracts_features_and_returns_positive_score() -> None:
+    artifact = fitted_artifact()
+    result = predict_url(artifact, "https://192.0.2.1/account?token=999")
+    assert result["classe_interna"] in {0, 1}
+    assert 0 <= float(result["probabilidade_phishing"]) <= 1
+    assert result["resultado"] in {"Possível phishing", "Provavelmente legítima"}
 
 
-def test_saved_model_inference_uses_positive_class_probability(tmp_path: Path) -> None:
-    training = valid_inputs(6)
-    labels = pd.Series([0, 1, 0, 1, 0, 1])
-    model = RandomForestClassifier(n_estimators=10, random_state=42).fit(training, labels)
-    path = tmp_path / "local_test_model.joblib"
-    joblib.dump(model, path)
+def test_load_model_rejects_incompatible_metadata(tmp_path: Path) -> None:
+    artifact = fitted_artifact()
+    artifact["metadata"]["feature_schema_version"] = "obsolete"
+    path = tmp_path / "incompatible.joblib"
+    joblib.dump(artifact, path)
+    with pytest.raises(IncompatibleModelError, match="feature_schema_version"):
+        load_model(path)
 
-    loaded = load_model(path)
-    incoming = training.iloc[[1]].loc[:, list(reversed(EXPECTED_FEATURES))]
-    result = predict_records(loaded, incoming)
-    expected_probability = loaded.predict_proba(training.iloc[[1]])[0, list(loaded.classes_).index(1)]
-    assert result.iloc[0]["probabilidade_phishing"] == pytest.approx(expected_probability)
-    assert result.iloc[0]["resultado"] in {"Possível phishing", "Provavelmente legítimo"}
+
+def test_predict_rejects_unversioned_estimator() -> None:
+    with pytest.raises(IncompatibleModelError, match="modelo e metadados"):
+        predict_url(fitted_artifact()["model"], "example.com")

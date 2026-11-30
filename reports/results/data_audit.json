@@ -1,181 +1,75 @@
 {
-  "rows": 11055,
-  "feature_count": 30,
-  "dtypes": {
-    "having_ip_address": "int64",
-    "url_length": "int64",
-    "shortining_service": "int64",
-    "having_at_symbol": "int64",
-    "double_slash_redirecting": "int64",
-    "prefix_suffix": "int64",
-    "having_sub_domain": "int64",
-    "sslfinal_state": "int64",
-    "domain_registration_length": "int64",
-    "favicon": "int64",
-    "port": "int64",
-    "https_token": "int64",
-    "request_url": "int64",
-    "url_of_anchor": "int64",
-    "links_in_tags": "int64",
-    "sfh": "int64",
-    "submitting_to_email": "int64",
-    "abnormal_url": "int64",
-    "redirect": "int64",
-    "on_mouseover": "int64",
-    "rightclick": "int64",
-    "popupwindow": "int64",
-    "iframe": "int64",
-    "age_of_domain": "int64",
-    "dnsrecord": "int64",
-    "web_traffic": "int64",
-    "page_rank": "int64",
-    "google_index": "int64",
-    "links_pointing_to_page": "int64",
-    "statistical_report": "int64"
+  "feature_schema_version": "url-lexical-v1",
+  "feature_names": [
+    "url_length",
+    "host_length",
+    "path_length",
+    "query_length",
+    "subdomain_count",
+    "digit_count",
+    "digit_ratio",
+    "special_char_count",
+    "hyphen_count",
+    "dot_count",
+    "at_count",
+    "percent_count",
+    "equals_count",
+    "path_segment_count",
+    "query_parameter_count",
+    "has_ip_host",
+    "has_explicit_port",
+    "longest_host_label"
+  ],
+  "raw_rows": 235795,
+  "valid_rows_before_cleaning": 235795,
+  "invalid_rows_removed": 0,
+  "conflicting_canonical_urls_removed": 43,
+  "conflicting_rows_removed": 86,
+  "duplicate_rows_removed": 2853,
+  "final_rows": 232856,
+  "unique_registered_domains": 175466,
+  "original_label_counts_before_cleaning": {
+    "0": 100945,
+    "1": 134850
   },
-  "missing_values": 0,
-  "exact_duplicate_rows": 5206,
-  "duplicate_feature_rows": 7884,
-  "unique_feature_vectors": 5785,
-  "conflicting_feature_groups": 64,
-  "rows_in_conflicting_groups": 357,
-  "original_target_counts": {
-    "-1": 4898,
-    "1": 6157
+  "internal_label_counts_after_cleaning": {
+    "0": 134807,
+    "1": 98049
   },
-  "internal_target_counts": {
-    "0": 6157,
-    "1": 4898
+  "url_formatting_by_original_label": {
+    "0": {
+      "with_scheme": 100945,
+      "without_scheme": 0,
+      "with_path": 27456,
+      "with_query": 6079
+    },
+    "1": {
+      "with_scheme": 134850,
+      "without_scheme": 0,
+      "with_path": 0,
+      "with_query": 0
+    }
   },
-  "feature_values": {
-    "having_ip_address": [
-      -1,
-      1
-    ],
-    "url_length": [
-      -1,
-      0,
-      1
-    ],
-    "shortining_service": [
-      -1,
-      1
-    ],
-    "having_at_symbol": [
-      -1,
-      1
-    ],
-    "double_slash_redirecting": [
-      -1,
-      1
-    ],
-    "prefix_suffix": [
-      -1,
-      1
-    ],
-    "having_sub_domain": [
-      -1,
-      0,
-      1
-    ],
-    "sslfinal_state": [
-      -1,
-      0,
-      1
-    ],
-    "domain_registration_length": [
-      -1,
-      1
-    ],
-    "favicon": [
-      -1,
-      1
-    ],
-    "port": [
-      -1,
-      1
-    ],
-    "https_token": [
-      -1,
-      1
-    ],
-    "request_url": [
-      -1,
-      1
-    ],
-    "url_of_anchor": [
-      -1,
-      0,
-      1
-    ],
-    "links_in_tags": [
-      -1,
-      0,
-      1
-    ],
-    "sfh": [
-      -1,
-      0,
-      1
-    ],
-    "submitting_to_email": [
-      -1,
-      1
-    ],
-    "abnormal_url": [
-      -1,
-      1
-    ],
-    "redirect": [
-      0,
-      1
-    ],
-    "on_mouseover": [
-      -1,
-      1
-    ],
-    "rightclick": [
-      -1,
-      1
-    ],
-    "popupwindow": [
-      -1,
-      1
-    ],
-    "iframe": [
-      -1,
-      1
-    ],
-    "age_of_domain": [
-      -1,
-      1
-    ],
-    "dnsrecord": [
-      -1,
-      1
-    ],
-    "web_traffic": [
-      -1,
-      0,
-      1
-    ],
-    "page_rank": [
-      -1,
-      1
-    ],
-    "google_index": [
-      -1,
-      1
-    ],
-    "links_pointing_to_page": [
-      -1,
-      0,
-      1
-    ],
-    "statistical_report": [
-      -1,
-      1
-    ]
+  "label_mapping": {
+    "original_0": "internal_1_phishing",
+    "original_1": "internal_0_legitimate"
   },
-  "decision": "Todos os registros foram preservados. Vetores de atributos idênticos, inclusive os que possuem rótulos conflitantes, permanecem sempre no mesmo grupo durante divisão e CV."
+  "canonicalization": "scheme-independent; fragment removed; empty path normalized to slash",
+  "conflict_policy": "remove every row for canonical URLs observed with both labels",
+  "duplicate_policy": "keep first row after canonicalization",
+  "group_policy": "registered domain from offline bundled public suffix snapshot",
+  "holdout": {
+    "train_rows": 186108,
+    "test_rows": 46748,
+    "train_class_counts": {
+      "0": 107799,
+      "1": 78309
+    },
+    "test_class_counts": {
+      "0": 27008,
+      "1": 19740
+    },
+    "shared_registered_domains": 0,
+    "shared_canonical_urls": 0
+  }
 }

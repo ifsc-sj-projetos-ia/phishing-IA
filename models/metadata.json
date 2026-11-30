@@ -1,68 +1,55 @@
 {
-  "artifact": "models/phishing_detector.joblib",
-  "artifact_sha256": "144a0515886b18cce5da085fac73b71f55280d02bd156643e83abfacf05d0ab0",
-  "artifact_size_bytes": 3804816,
-  "selected_model": "Floresta (ajustada)",
+  "artifact_schema_version": 1,
+  "feature_schema_version": "url-lexical-v1",
+  "feature_names": [
+    "url_length",
+    "host_length",
+    "path_length",
+    "query_length",
+    "subdomain_count",
+    "digit_count",
+    "digit_ratio",
+    "special_char_count",
+    "hyphen_count",
+    "dot_count",
+    "at_count",
+    "percent_count",
+    "equals_count",
+    "path_segment_count",
+    "query_parameter_count",
+    "has_ip_host",
+    "has_explicit_port",
+    "longest_host_label"
+  ],
+  "positive_class": 1,
+  "class_mapping": {
+    "0": "legitimate",
+    "1": "phishing"
+  },
+  "selected_model": "Floresta aleatória",
   "parameters": {
     "max_depth": null,
-    "min_samples_leaf": 1,
-    "n_estimators": 200
+    "min_samples_leaf": 3,
+    "n_estimators": 120
   },
-  "feature_columns": [
-    "having_ip_address",
-    "url_length",
-    "shortining_service",
-    "having_at_symbol",
-    "double_slash_redirecting",
-    "prefix_suffix",
-    "having_sub_domain",
-    "sslfinal_state",
-    "domain_registration_length",
-    "favicon",
-    "port",
-    "https_token",
-    "request_url",
-    "url_of_anchor",
-    "links_in_tags",
-    "sfh",
-    "submitting_to_email",
-    "abnormal_url",
-    "redirect",
-    "on_mouseover",
-    "rightclick",
-    "popupwindow",
-    "iframe",
-    "age_of_domain",
-    "dnsrecord",
-    "web_traffic",
-    "page_rank",
-    "google_index",
-    "links_pointing_to_page",
-    "statistical_report"
-  ],
-  "classes": [
-    0,
-    1
-  ],
-  "class_mapping": {
-    "original_-1": "phishing",
-    "original_1": "legítimo",
-    "internal_1": "phishing (classe positiva)",
-    "internal_0": "legítimo"
-  },
+  "artifact": "models/url_phishing_detector.joblib",
+  "artifact_sha256": "29dff4f02b99ae30e755650d0e1fcba9b8bb2403cea161949bd139290beb3281",
+  "artifact_size_bytes": 5467765,
   "python_version": "3.12.3",
   "scikit_learn_version": "1.5.2",
   "random_state": 42,
-  "split_strategy": "StratifiedGroupKFold com 5 dobras; uma dobra escolhida por proximidade de tamanho e proporção para teste. Vetores idênticos definem os grupos.",
-  "train_rows": 8864,
-  "test_rows": 2191,
+  "cv_splits": 3,
+  "split_strategy": "Holdout and CV use StratifiedGroupKFold with registered domain groups.",
+  "train_rows": 186108,
+  "test_rows": 46748,
   "train_class_counts": {
-    "0": 4941,
-    "1": 3923
+    "0": 107799,
+    "1": 78309
   },
   "test_class_counts": {
-    "0": 1216,
-    "1": 975
+    "0": 27008,
+    "1": 19740
   },
-  "selection_metric": "F1 da classe phishing na validação cruzada agrupada"
+  "capability": "Classifies a URL from offline lexical signals extracted from its text.",
+  "limitations": "Educational model; does not visit the site, query DNS/WHOIS, inspect page content, or guarantee safety. The score is not calibrated."
 }
