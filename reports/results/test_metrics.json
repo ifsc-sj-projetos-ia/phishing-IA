@@ -8,12 +8,12 @@
   "false_positives": 22,
   "false_negatives": 62,
   "true_positives": 913,
-  "inference_seconds": 0.03408393400013665,
-  "inference_ms_per_row": 0.015556336832558946,
+  "inference_seconds": 0.0329216379996069,
+  "inference_ms_per_row": 0.015025850296488773,
   "selected_model": "Floresta (ajustada)",
   "selection_metric": "F1 da classe phishing na validação cruzada agrupada",
   "selected_cv_f1_mean": 0.9468031603621021,
   "selected_cv_f1_std": 0.006346891153255106,
-  "final_fit_seconds": 0.4124670630003493,
+  "final_fit_seconds": 0.4919981680000092,
   "test_rows": 2191
 }
