@@ -1,4 +1,4 @@
 model,cv_f1_mean,cv_f1_std,fit_seconds_mean,total_search_seconds,parameters
-Floresta aleatória,0.7925181320091533,0.030472712908773934,11.067216157913208,52.419344754999656,"{""max_depth"": null, ""min_samples_leaf"": 3, ""n_estimators"": 120}"
-Árvore de decisão,0.7885658750166703,0.024481632733276935,0.22436420122782388,16.697606619,"{""max_depth"": null, ""min_samples_leaf"": 5}"
-Dummy (prior),0.0,0.0,0.016828536987304688,16.29911298100069,"{""strategy"": ""prior""}"
+Floresta aleatória,0.7925181320091533,0.030472712908773934,9.97402556737264,51.77505666700017,"{""max_depth"": null, ""min_samples_leaf"": 3, ""n_estimators"": 120}"
+Árvore de decisão,0.7885658750166703,0.024481632733276935,0.20390979448954263,15.70329180600038,"{""max_depth"": null, ""min_samples_leaf"": 5}"
+Dummy (prior),0.0,0.0,0.015981435775756836,14.950253793000229,"{""strategy"": ""prior""}"

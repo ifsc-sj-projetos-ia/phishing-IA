@@ -1,102 +1,73 @@
-# Relatório curto — Detector de Sites de Phishing com Machine Learning
+# Relatório curto — triagem de phishing por URL
 
-## 1. Escopo e requisitos
+## 1. Escopo e requisitos funcionais
 
-Este projeto acadêmico investiga classificação binária de registros associados a
-phishing e sites legítimos. Seu objetivo é demonstrar um fluxo completo e
-reproduzível de aprendizado supervisionado: obter e auditar dados oficiais,
-comparar uma referência mínima e classificadores clássicos, selecionar um modelo
-sem consultar o teste e apresentar inferências em uma interface local.
+O problema abordado é a triagem de um link suspeito antes que a pessoa o acesse.
+A interface recebe uma URL HTTP/HTTPS, inclusive sem esquema e inédita para o
+treino, extrai sinais localmente e apresenta a classificação real de um modelo e
+um score. Não há preenchimento manual de atributos ou upload de CSV.
 
-O escopo é deliberadamente restrito aos 30 atributos inteiros que já acompanham a
-base. O sistema não recebe URL bruta, não acessa sites, não faz scraping, WHOIS ou
-DNS e não tenta inventar atributos ausentes. Também não oferece autenticação,
-banco de dados, API pública ou monitoramento. Trata-se de um protótipo educacional,
-não de um mecanismo de proteção pronto para produção.
-
-Os requisitos funcionais implementados foram: obter ou importar e validar a base;
-auditar ausências, classes e repetições; preparar uma divisão sem compartilhar
-vetores idênticos; treinar baseline, árvore e floresta; ajustar hiperparâmetros com
-validação agrupada; calcular métricas e analisar erros; persistir o modelo e seus
-metadados; prever registros com esquema validado; e fornecer interface para amostra
-de teste ou CSV. Testes automatizados usam apenas dados sintéticos pequenos e não
-dependem da rede ou do modelo final.
+O protótipo não abre o endereço, faz scraping, consulta DNS/WHOIS, certificado ou
+reputação, nem armazena a entrada. Baseline, árvore e floresta, avaliação,
+gráficos e persistência reaproveitam a estrutura anterior; aquisição,
+características, grupos, inferência e interface foram adaptados ao novo contrato.
 
 ## 2. Dados e metodologia
 
-Foi usado *Phishing Websites*, de Rami Mohammad e Lee McCluskey (2012), UCI ID
-327, DOI 10.24432/C51W2X, sob CC BY 4.0. A cópia baixada em 30/11/2026 possui
-11.055 registros, 30 entradas inteiras, uma coluna-alvo e nenhuma ausência. O alvo
-original `-1 = phishing` e `1 = legítimo` foi convertido, depois da conferência da
-documentação, para `1 = phishing` e `0 = legítimo`; assim, phishing é a classe
-positiva das métricas.
+Foi usado PhiUSIIL Phishing URL (Website), UCI 967, de Arvind Prasad e Shalini
+Chandra (2024), CC BY 4.0. Das 54 variáveis de entrada da publicação, somente URL
+foi usada, junto ao alvo label. A base possui 235.795 linhas: 100.945 phishing e
+134.850 legítimas. O mapeamento original 0=phishing e 1=legítimo foi invertido
+explicitamente para a classe positiva interna 1=phishing.
 
-A auditoria identificou 5.206 linhas duplicadas depois da primeira ocorrência,
-7.884 registros em vetores de entrada repetidos e 64 vetores associados aos dois
-rótulos, envolvendo 357 linhas. Esses conflitos podem representar casos distintos
-que se tornam indistinguíveis pelas variáveis fornecidas. Para não descartar
-informação sem evidência, todos foram mantidos. Cada vetor idêntico recebeu um
-identificador de grupo e permaneceu integralmente em uma única partição/dobra.
+Dezoito sinais lexicais são recalculados a partir do texto: comprimentos,
+subdomínios, dígitos, caracteres especiais, caminho/query, IP e porta. Esquema e
+fragmento são excluídos; IDN e host são normalizados. O snapshot local da Public
+Suffix List agrupa por domínio registrável sem rede.
 
-Uma das cinco dobras de `StratifiedGroupKFold`, escolhida pela proximidade do
-tamanho de 20% e da proporção global, reservou 2.191 registros para teste; 8.864
-ficaram para treino. A seleção usou somente validação cruzada de cinco dobras no
-treino, também estratificada por grupos e com `random_state=42`. A métrica primária
-foi F1 de phishing, que equilibra precisão e recall. O teste foi preservado até a
-escolha definitiva.
+A limpeza removeu 86 linhas de 43 URLs canônicas conflitantes e 2.853 duplicatas,
+restando 232.856 registros e 175.466 domínios. Uma dobra agrupada próxima de 20%
+reservou 46.748 registros para teste; 186.108 ficaram no treino. Não houve
+sobreposição de domínio ou URL canônica. Hiperparâmetros foram escolhidos por F1
+de phishing em CV agrupada de três dobras no treino, com semente 42. O teste foi
+consultado apenas depois da seleção.
 
-Foram comparados `DummyClassifier` de classe mais frequente, árvore de decisão e
-Random Forest. Para a árvore foram testados `max_depth` 5, 10 e sem limite e
-`min_samples_leaf` 1 e 5. Para a floresta, 100/200 árvores, profundidade 10/sem
-limite e folha mínima 1/3. Não houve normalização, pois os modelos de árvore não
-dependem de escala. Valores `-1`, `0` e `1` dos atributos foram mantidos conforme
-as categorias originais, sem tratá-los como ausentes ou convertê-los genericamente
-em variáveis binárias.
+## 3. Resultados observados
 
-## 3. Resultados e interpretação
+O Dummy obteve F1 médio 0,0000. A árvore de decisão obteve 0,7886 ± 0,0245 e a
+Random Forest, 0,7925 ± 0,0305. A floresta foi escolhida com 120 árvores,
+profundidade sem limite e folha mínima 3.
 
-O baseline obteve F1 0,0000 porque sempre escolheu a classe legítima, majoritária.
-A árvore padrão atingiu 0,9149 ± 0,0087; a ajustada, 0,9259 ± 0,0090; a floresta
-padrão, 0,9456 ± 0,0055; e a floresta ajustada, 0,9468 ± 0,0063. Como a última
-teve o maior F1 médio na validação, foi selecionada com 200 árvores, sem limite
-de profundidade e `min_samples_leaf=1`, e então reajustada sobre todo o treino.
+No teste reservado, foram medidos acurácia 0,8707, precisão de phishing 0,9302,
+recall 0,7502, F1 0,8305 e ROC-AUC 0,9040. A matriz contém 25.896 verdadeiros
+negativos, 1.112 falsos positivos, 4.931 falsos negativos e 14.809 verdadeiros
+positivos. Inferir as 46.748 linhas levou 0,3262 s nessa execução
+(0,0070 ms/linha, aproximadamente).
 
-No teste reservado, a floresta obteve acurácia 0,9617, precisão de phishing
-0,9765, recall 0,9364, F1 0,9560 e ROC-AUC 0,9952. A matriz registrou 1.194
-legítimos corretos, 913 casos de phishing corretos, 22 falsos positivos e 62
-falsos negativos. Um falso negativo pode deixar passar um caso de phishing; um
-falso positivo pode gerar alerta indevido para um registro legítimo. Esses custos
-justificam apresentar ambas as contagens, e não somente acurácia. Não foi ajustado
-limiar depois de observar o teste.
+Os resultados representam uma partição por domínio dessa coleta histórica. Eles
+não demonstram desempenho em toda a internet, independência entre campanhas,
+generalização temporal ou validação externa.
 
-Os resultados são evidência sobre esta partição histórica, não uma meta exigida
-pelo IFSC nem garantia de generalização. Os CSV/JSON, predições, erros, tempos e
-gráficos foram preservados em `reports/`; o modelo local e as amostras da interface
-são reproduzidos por `python -m src.train`.
+## 4. Ética, privacidade e limitações
 
-## 4. Aspectos éticos e limitações
+A auditoria encontrou um atalho potencial: todas as URLs legítimas da fonte estão
+sem caminho e query, enquanto 27.456 URLs phishing têm caminho e 6.079 têm query.
+Tornar a representação independente do esquema reduz um viés de formatação, mas
+não elimina esse nem outros vieses de seleção/coleta. Características e
+importâncias representam associações, não explicações causais.
 
-A coleta é histórica e o perfil das ameaças pode mudar (*concept drift*). Não foi
-feita validação externa ou temporal, portanto não é possível afirmar que o
-desempenho se mantenha em sites atuais. A representatividade depende das fontes e
-regras usadas na coleta. Possíveis vieses podem decorrer do modo de obtenção dos
-casos e de atributos vinculados a serviços da época; o experimento não prova que
-esses riscos tenham causado um erro específico.
+A coleta é histórica e ameaças mudam. Uma análise exclusivamente lexical não vê
+conteúdo, redirecionamentos, infraestrutura comprometida ou reputação; URLs novas
+podem seguir padrões diferentes. Não houve validação temporal nem externa. O
+score da floresta não foi calibrado e não é probabilidade real de fraude.
 
-As variáveis são indicadores derivados e não permitem extrapolar o modelo para
-qualquer URL. Alguns atributos dependem de informação de domínio, tráfego,
-indexação e relatórios; suas importâncias, se analisadas, seriam associações e não
-relações causais. A existência de vetores iguais com rótulos opostos também mostra
-que as 30 entradas não separam todos os casos.
+Falsos negativos podem expor pessoas a golpe e falsos positivos podem desacreditar
+recursos legítimos. Portanto, a ferramenta não deve liberar, bloquear ou garantir
+segurança automaticamente. É uma triagem educacional que exige revisão humana e,
+em uso real, mecanismos atualizados adicionais.
 
-Falsos negativos podem expor pessoas a fraude, enquanto falsos positivos podem
-bloquear ou desacreditar recursos legítimos. Por isso, nenhuma decisão automática
-de acesso deve ser tomada apenas com este protótipo. As probabilidades da Random
-Forest não foram calibradas; a interface as identifica como estimativas, não como
-risco absoluto ou garantia.
-
-O projeto não solicita credenciais ou dados pessoais, não visita os endereços
-representados e não armazena CSV enviado. O uso responsável limita-se ao ensino e
-à experimentação controlada, com revisão humana e ferramentas atuais em cenários
-reais. A base e seus autores são atribuídos conforme CC BY 4.0; a licença MIT cobre
-somente o código.
+URLs submetidas ficam apenas em memória, não são abertas, registradas em logs,
+relatórios ou enviadas a terceiros. Ainda assim, o usuário deve evitar colar
+credenciais ou tokens presentes na query. Os resultados versionados são somente
+agregados. A licença MIT cobre o código; a base e sua atribuição permanecem sob
+CC BY 4.0.

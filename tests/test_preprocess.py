@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pandas as pd
+from sklearn.model_selection import StratifiedGroupKFold
 
 from src.features import FEATURE_NAMES
 from src.preprocess import prepare_dataset, split_dataset
@@ -39,3 +40,17 @@ def test_split_keeps_domains_and_urls_in_one_partition() -> None:
     assert set(split.groups_train).isdisjoint(split.groups_test)
     assert set(split.canonical_train).isdisjoint(split.canonical_test)
     assert split.y_train.nunique() == split.y_test.nunique() == 2
+
+
+def test_every_cv_fold_keeps_domains_and_urls_separate() -> None:
+    prepared = prepare_dataset(grouped_fixture())
+    cv = StratifiedGroupKFold(n_splits=3, shuffle=True, random_state=42)
+    for train_index, validation_index in cv.split(
+        prepared.X, prepared.y, prepared.groups
+    ):
+        train_groups = set(prepared.groups.iloc[train_index])
+        validation_groups = set(prepared.groups.iloc[validation_index])
+        train_urls = set(prepared.canonical_urls.iloc[train_index])
+        validation_urls = set(prepared.canonical_urls.iloc[validation_index])
+        assert train_groups.isdisjoint(validation_groups)
+        assert train_urls.isdisjoint(validation_urls)

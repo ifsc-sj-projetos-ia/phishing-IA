@@ -26,6 +26,7 @@ def test_ip_idn_port_and_userinfo_are_handled_deterministically() -> None:
         "xn--mnich-kva.example"
     )
     assert extract_features("http://example.com:8080")["has_explicit_port"] == 1
+    assert extract_features("example.com:8080/path")["has_explicit_port"] == 1
 
 
 @pytest.mark.parametrize(

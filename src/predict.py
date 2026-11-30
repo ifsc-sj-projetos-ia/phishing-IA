@@ -13,7 +13,7 @@ from src.features import FEATURE_NAMES, FEATURE_SCHEMA_VERSION, extract_features
 
 MODEL_PATH = PROJECT_ROOT / "models" / "url_phishing_detector.joblib"
 ARTIFACT_SCHEMA_VERSION = 1
-PREDICTION_LABELS = {0: "Provavelmente legítima", 1: "Possível phishing"}
+PREDICTION_LABELS = {0: "Provavelmente legítimo", 1: "Possível phishing"}
 
 
 class IncompatibleModelError(ValueError):
@@ -49,8 +49,8 @@ def validate_model_artifact(artifact: Any) -> dict[str, Any]:
         raise IncompatibleModelError(
             "O modelo não possui a interface de classificação esperada."
         )
-    if list(model.classes_) != [0, 1]:
-        raise IncompatibleModelError("As classes internas do modelo devem ser [0, 1].")
+    if set(model.classes_) != {0, 1} or len(model.classes_) != 2:
+        raise IncompatibleModelError("As classes internas do modelo devem ser 0 e 1.")
     model_features = list(getattr(model, "feature_names_in_", []))
     if model_features != FEATURE_NAMES:
         raise IncompatibleModelError(

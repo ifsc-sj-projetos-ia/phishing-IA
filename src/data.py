@@ -101,7 +101,7 @@ def _save_dataset(data: pd.DataFrame, source_method: str) -> pd.DataFrame:
 
 
 def download_dataset(*, force: bool = False) -> pd.DataFrame:
-    """Obtém URL e label pelo ucimlrepo ou reutiliza o cache distinto do UCI 327."""
+    """Obtém URL e label pelo ucimlrepo ou reutiliza o cache exclusivo do UCI 967."""
     if RAW_DATA_PATH.is_file() and not force:
         return load_dataset()
     from ucimlrepo import fetch_ucirepo

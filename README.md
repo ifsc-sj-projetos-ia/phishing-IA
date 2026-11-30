@@ -1,170 +1,119 @@
-# Detector de Sites de Phishing com Machine Learning
+# Detector de phishing por URL
 
-Protótipo acadêmico que compara classificadores supervisionados para distinguir
-registros de phishing e registros legítimos a partir de **30 características
-tabulares já extraídas**. O projeto demonstra um pipeline reproduzível de dados,
-validação agrupada, seleção de modelo, avaliação e inferência local.
+Protótipo acadêmico para **triagem de links suspeitos antes do acesso**. A pessoa
+cola uma URL HTTP/HTTPS — inclusive uma URL nunca vista no treinamento — e recebe
+uma classificação produzida por um modelo de Machine Learning e um score de
+phishing. Não é necessário preencher atributos nem enviar CSV.
 
-> O sistema não recebe nem analisa URLs brutas, não visita sites e não substitui
-> ferramentas profissionais de segurança. Sua saída é uma estimativa educacional,
-> não uma garantia de que um site seja seguro ou malicioso.
+O endereço é analisado localmente como texto. A aplicação não abre o link, não
+consulta DNS/WHOIS, não inspeciona certificado, redirecionamentos ou página e não
+armazena a URL. O score não é calibrado e não equivale à probabilidade real de
+fraude; o resultado não garante que um site seja seguro ou malicioso.
 
-## Problema e objetivo
+## Dados e preparação
 
-Páginas de phishing podem induzir pessoas a fornecer informações sensíveis. O
-objetivo é mostrar como modelos clássicos aprendem padrões em indicadores
-codificados e comparar seu desempenho de forma verificável. O impacto prático
-esperado é didático: explorar preparação de dados, classificação binária e os
-custos distintos dos erros. Um falso negativo deixa passar um registro de phishing;
-um falso positivo sinaliza indevidamente um registro legítimo.
+Foi usado somente URL e label do
+[PhiUSIIL Phishing URL (Website), UCI 967](https://archive.ics.uci.edu/dataset/967/phiusil-phishing-url-dataset),
+de Arvind Prasad e Shalini Chandra (2024), sob CC BY 4.0. A cópia oficial tem
+235.795 registros: 100.945 phishing (label 0) e 134.850 legítimos (label 1).
+O alvo é convertido explicitamente para o contrato interno 1=phishing e
+0=legítimo.
 
-## Dados
+O código recalcula 18 sinais lexicais disponíveis em qualquer URL: comprimentos,
+subdomínios, dígitos, caracteres especiais, hífens, segmentos de caminho,
+parâmetros, IP e porta. Esquema e fragmento não entram na representação; host e
+IDN são normalizados. Domínios registráveis são extraídos pelo snapshot offline
+do tldextract, sem rede durante treino ou inferência.
 
-Foi usado exclusivamente o conjunto [Phishing Websites, UCI ID
-327](https://archive.ics.uci.edu/dataset/327/phishing+websites), de Mohammad e
-McCluskey (2012), DOI [10.24432/C51W2X](https://doi.org/10.24432/C51W2X), sob
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). A base possui 11.055
-registros, 30 atributos inteiros e nenhum valor ausente. O alvo original usa
-`-1 = phishing` (4.898 registros) e `1 = legítimo` (6.157); internamente ele é
-convertido para `1 = phishing` e `0 = legítimo`.
+Após normalização, foram removidas 2.853 duplicatas e todas as 86 linhas
+pertencentes a 43 URLs canônicas com rótulos conflitantes. Restaram 232.856 URLs
+e 175.466 grupos de domínio. O holdout contém 46.748 registros e não compartilha
+URL canônica nem domínio registrável com o treino.
 
-A auditoria real encontrou 5.206 linhas duplicadas depois da primeira ocorrência,
-7.884 linhas pertencentes a vetores de atributos repetidos e 64 vetores com
-rótulos conflitantes (357 linhas). Nenhum registro foi removido: vetores idênticos
-foram tratados como grupos indivisíveis na reserva de teste e nas dobras de
-validação, impedindo que a mesma entrada apareça nos dois lados. Os códigos
-`-1`, `0` e `1` dos atributos foram preservados como categorias definidas pela
-fonte; não representam ausência nem uma escala universal.
+## Experimento e resultados reais
 
-O dicionário das 30 variáveis, a forma alternativa de importar o ARFF e a
-atribuição completa estão em [data/README.md](data/README.md). Os metadados do
-download executado, incluindo SHA-256, estão em
-[`reports/results/dataset_metadata.json`](reports/results/dataset_metadata.json).
-
-## Abordagem experimental
-
-- Divisão aproximada 80/20 por `StratifiedGroupKFold`, com `random_state=42`:
-  8.864 registros de treino e 2.191 de teste. O teste permaneceu reservado até a
-  escolha final.
-- Validação cruzada estratificada por grupos, com cinco dobras somente no treino.
-- Métrica de seleção: F1 da classe positiva phishing.
-- Baseline `DummyClassifier(strategy="most_frequent")`, árvore de decisão e
-  Random Forest, em configuração padrão e com grades pequenas.
-- Árvore: `max_depth` em 5, 10 ou sem limite e `min_samples_leaf` em 1 ou 5.
-- Floresta: 100 ou 200 árvores, `max_depth` 10 ou sem limite e
-  `min_samples_leaf` 1 ou 3.
-
-Não foi aplicada normalização: os dois classificadores finais são baseados em
-árvores e operam diretamente sobre os códigos categóricos. Todos os registros,
-inclusive grupos conflitantes, foram preservados e mantidos juntos.
-
-## Resultados observados
-
-Execução local em Python 3.12.3 e scikit-learn 1.5.2, em CPU:
+Foram comparados DummyClassifier, árvore de decisão e Random Forest. A seleção
+usou F1 da classe phishing em validação cruzada de três dobras, sempre agrupada
+por domínio e somente no treino (random_state=42).
 
 | Modelo | F1 médio na CV | Desvio-padrão |
 | --- | ---: | ---: |
-| Dummy (mais frequente) | 0,0000 | 0,0000 |
-| Árvore (padrão) | 0,9149 | 0,0087 |
-| Árvore (ajustada) | 0,9259 | 0,0090 |
-| Floresta (padrão) | 0,9456 | 0,0055 |
-| **Floresta (ajustada)** | **0,9468** | **0,0063** |
+| Dummy (prior) | 0,0000 | 0,0000 |
+| Árvore de decisão | 0,7886 | 0,0245 |
+| **Floresta aleatória** | **0,7925** | **0,0305** |
 
-A floresta ajustada (`n_estimators=200`, sem limite de profundidade,
-`min_samples_leaf=1`) obteve o maior F1 médio e foi reajustada no treino completo.
-Somente então foi avaliada uma vez no teste reservado:
+A floresta escolhida usa 120 árvores, sem limite de profundidade e
+min_samples_leaf=3. Avaliação única no teste reservado:
 
-| Métrica de teste | Resultado |
+| Métrica | Resultado |
 | --- | ---: |
-| Acurácia | 0,9617 |
-| Precisão de phishing | 0,9765 |
-| Recall de phishing | 0,9364 |
-| F1 de phishing | 0,9560 |
-| ROC-AUC | 0,9952 |
-| Falsos positivos | 22 |
-| Falsos negativos | 62 |
+| Acurácia | 0,8707 |
+| Precisão de phishing | 0,9302 |
+| Recall de phishing | 0,7502 |
+| F1 de phishing | 0,8305 |
+| ROC-AUC | 0,9040 |
+| Falsos positivos | 1.112 |
+| Falsos negativos | 4.931 |
 
-Os 62 falsos negativos são especialmente relevantes porque representam phishing
-classificado como legítimo; os 22 falsos positivos podem gerar alerta e atrito
-indevidos. Não houve ajuste de parâmetros ou limiar depois de observar o teste.
-Resultados completos e tempos medidos estão em
-[`reports/results/`](reports/results/).
+Esses números medem generalização para domínios reservados dessa base histórica,
+não para toda a internet. Há um viés de formatação relevante: na fonte usada,
+nenhuma URL legítima possui caminho ou query, enquanto parte das URLs phishing
+possui. Remover o esquema da representação evita um atalho, mas não elimina esse
+ou outros vieses de coleta.
 
 ![Comparação dos modelos](reports/figures/model_comparison.png)
 
 ![Matriz de confusão](reports/figures/confusion_matrix.png)
 
-Esses números medem uma partição da base histórica, não desempenho em sites
-atuais. Não foi realizada validação temporal ou externa, e as probabilidades da
-floresta não foram calibradas.
+## Instalação e execução
 
-## Instalação e reprodução
+Testado com Python 3.12. Em um clone limpo:
 
-Foi testado Python 3.12. A partir da raiz de um clone limpo:
+    python3 -m venv .venv
+    source .venv/bin/activate
+    python -m pip install -r requirements.txt
+    python -m src.data
+    python -m src.train
+    python -m pytest
+    python -m streamlit run app.py
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -m src.data
-python -m src.train
-python -m pytest
-python -m streamlit run app.py
-```
+No Windows PowerShell, ative com .venv\Scripts\Activate.ps1; os demais
+comandos são iguais. A interface abre localmente: cole a URL, clique
+**Analisar URL** e leia a classificação e o score.
 
-No Windows PowerShell:
+python -m src.data reutiliza data/raw/phiusiil_urls.csv quando presente. Se a
+API da UCI falhar, baixe o CSV oficial e importe:
 
-```powershell
-py -3.12 -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python -m src.data
-python -m src.train
-python -m pytest
-python -m streamlit run app.py
-```
+    python -m src.data --csv "caminho/PhiUSIIL_Phishing_URL_Dataset.csv"
 
-`python -m src.data` valida a resposta antes de gravar e reutiliza o CSV local em
-execuções posteriores. Para uso sem acesso à UCI, consulte a importação manual do
-ARFF em [data/README.md](data/README.md). `python -m src.train` executa preparação,
-CV, seleção, teste final, gráficos e persistência sem etapas ocultas.
-
-O modelo e os dados processados são artefatos reproduzíveis ignorados pelo Git;
-portanto, em um clone limpo, execute os comandos de dados e treinamento antes de
-abrir a interface. O protótipo oferece:
-
-1. **Analisar exemplo:** escolhe uma amostra do teste, prevê e só então revela o
-   rótulo real.
-2. **Analisar CSV:** valida até 1.000 registros/1 MB e mostra classe e estimativa de
-   phishing. O formato está em [`data/example_input.csv`](data/example_input.csv).
-
-Arquivos enviados não são armazenados. Somente o modelo local gerado pelo projeto
-é carregado; artefatos `joblib` enviados por usuários não são aceitos.
+Dados brutos/processados e modelos binários são reproduzíveis e ignorados pelo
+Git. Por isso, um clone limpo exige aquisição e treino antes de abrir a interface.
+O artefato esperado é models/url_phishing_detector.joblib; o carregamento rejeita
+o modelo tabular antigo ou qualquer esquema incompatível.
 
 ## Estrutura
 
-```text
-.
-├── app.py                    # interface Streamlit
-├── src/                      # dados, preparação, treino, avaliação e inferência
-├── tests/                    # testes offline com fixtures sintéticas
-├── data/                     # documentação, exemplo e caches ignorados
-├── models/                   # modelo local ignorado e metadados versionados
-├── reports/figures/          # gráficos reais
-├── reports/results/          # auditoria, comparações, métricas e erros
-├── docs/relatorio.md         # relatório acadêmico curto
-└── .github/workflows/tests.yml
-```
+    app.py                  interface Streamlit de uma URL
+    src/data.py             aquisição e validação do UCI 967
+    src/features.py         validação, normalização e sinais lexicais
+    src/preprocess.py       deduplicação, auditoria e divisão por domínio
+    src/train.py            CV, seleção, treino e persistência
+    src/evaluate.py         métricas e gráficos
+    src/predict.py          compatibilidade e inferência por URL
+    tests/                  testes offline e integração da interface
+    reports/                resultados agregados e figuras
+    docs/relatorio.md       metodologia, resultados e análise ética
 
-## Limitações, uso responsável e licença
+Detalhes da base e das variáveis estão em [data/README.md](data/README.md); a
+discussão acadêmica está em [docs/relatorio.md](docs/relatorio.md).
 
-A base é histórica e pode não representar ameaças atuais; atributos dependem das
-regras e fontes da coleta, e vetores iguais podem ter rótulos distintos. O sistema
-não extrai atributos de uma URL nova, não coleta credenciais ou dados pessoais e
-não deve bloquear/liberar acesso automaticamente. Recomenda-se revisão humana e
-fontes atuais em qualquer uso além da demonstração acadêmica.
+## Uso responsável e licença
 
-O [relatório curto](docs/relatorio.md) detalha metodologia, requisitos e aspectos
-éticos. O código está sob a licença MIT em [LICENSE](LICENSE); antes da publicação,
-o marcador de titularidade no arquivo deve ser substituído pelo nome confirmado do
-titular. Os dados permanecem sob CC BY 4.0.
+Falsos negativos podem deixar passar fraude; falsos positivos podem gerar alerta
+indevido. Use o protótipo apenas como triagem educacional, com revisão humana e
+ferramentas atuais em aplicações reais. Não cole URLs contendo credenciais,
+tokens ou dados pessoais.
+
+O código está sob MIT em [LICENSE](LICENSE), cujo marcador de titularidade ainda
+precisa do nome confirmado pelo responsável. A licença MIT não cobre a base
+PhiUSIIL, que permanece CC BY 4.0.

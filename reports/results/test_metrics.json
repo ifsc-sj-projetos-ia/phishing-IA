@@ -8,12 +8,12 @@
   "false_positives": 1112,
   "false_negatives": 4931,
   "true_positives": 14809,
-  "inference_seconds": 0.3250607909994869,
-  "inference_ms_per_row": 0.0069534694746189556,
+  "inference_seconds": 0.32620654000038485,
+  "inference_ms_per_row": 0.006977978523153607,
   "selected_model": "Floresta aleatória",
   "selection_metric": "F1 de phishing na CV agrupada de 3 dobras",
   "selected_cv_f1_mean": 0.7925181320091533,
   "selected_cv_f1_std": 0.030472712908773934,
-  "final_fit_seconds": 7.018515367999498,
+  "final_fit_seconds": 6.781600270000126,
   "test_rows": 46748
 }

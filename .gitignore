@@ -43,3 +43,6 @@ models/*
 # Arquivos temporários
 *.log
 *.tmp
+PROMPT_*.md
+data/raw/*.zip
+reports/local/

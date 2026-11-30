@@ -1,88 +1,83 @@
 # Dados
 
-## Origem e licença
+## Fonte, licença e esquema usado
 
-Este projeto usa **Phishing Websites**, de Rami Mohammad e Lee McCluskey,
-disponibilizado pelo UCI Machine Learning Repository (ID 327). A base foi criada
-em 2012 e disponibilizada pela UCI em 2015.
+O projeto usa **PhiUSIIL Phishing URL (Website)**, UCI ID 967, de Arvind Prasad
+e Shalini Chandra (2024).
 
-- Página: <https://archive.ics.uci.edu/dataset/327/phishing+websites>
-- DOI: <https://doi.org/10.24432/C51W2X>
-- Licença dos dados: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- Citação: Mohammad, R. & McCluskey, L. (2012). *Phishing Websites*
-  [Dataset]. UCI Machine Learning Repository. DOI: 10.24432/C51W2X.
+- Página: <https://archive.ics.uci.edu/dataset/967/phiusil-phishing-url-dataset>
+- DOI associado: <https://doi.org/10.1016/j.cose.2023.103545>
+- Licença dos dados: CC BY 4.0
+- Dimensão oficial: 235.795 linhas
 
-A licença MIT do repositório cobre somente o código. A base continua sob CC BY
-4.0 e requer a atribuição acima.
+Somente as colunas URL e label são copiadas. Todas as demais colunas do CSV
+oficial — inclusive domínio, HTML e indicadores de reputação — são descartadas e
+jamais entram no modelo. O rótulo original 0=phishing e 1=legítimo é mapeado
+para 1=phishing e 0=legítimo internamente.
 
-## Obtenção
+A licença MIT do repositório cobre o código, não os dados CC BY 4.0.
 
-Na raiz do projeto, execute:
+## Obtenção reproduzível
 
-```bash
-python -m src.data
-```
+    python -m src.data
 
-O comando usa `ucimlrepo`, valida a resposta antes de salvar e cria
-`data/raw/phishing_websites.csv`. O arquivo bruto é ignorado pelo Git. Se a cópia
-existir, o comando a reutiliza sem internet; `--force` solicita novo download.
-Metadados verificáveis, inclusive data, dimensões, ordem das colunas e SHA-256,
-ficam em `reports/results/dataset_metadata.json`.
+O comando usa ucimlrepo.fetch_ucirepo(id=967), confere esquema, rótulos,
+235.795 linhas e contagens de classe, e grava apenas URL,label em
+data/raw/phiusiil_urls.csv. Para atualizar deliberadamente o cache, use --force.
 
-Como alternativa offline, baixe manualmente o arquivo **Training Dataset.arff**
-do pacote oficial da UCI, coloque-o em `data/raw/` e execute:
+Se a API estiver indisponível, baixe PhiUSIIL_Phishing_URL_Dataset.csv pela
+página oficial e execute:
 
-```bash
-python -m src.data --arff "data/raw/Training Dataset.arff"
-```
+    python -m src.data --csv "caminho/PhiUSIIL_Phishing_URL_Dataset.csv"
 
-## Esquema e rótulos
+O arquivo bruto e os dados processados são ignorados pelo Git. Fonte, autores,
+licença, data, contagens e SHA-256 da cópia reduzida ficam em
+reports/results/dataset_metadata.json. Nenhuma URL é incluída em relatórios
+versionados.
 
-A base possui 11.055 registros, 30 entradas inteiras e o alvo `result`. O arquivo
-oficial não possui URL bruta. A documentação e o ARFF originais confirmam a
-codificação do alvo: `-1` representa phishing e `1` representa legítimo. No
-treinamento, e somente depois dessa conferência, o projeto converte para
-`1 = phishing` (classe positiva) e `0 = legítimo`.
+## Características recalculadas
 
-Os valores `-1`, `0` e `1` dos atributos são categorias definidas pelas regras
-de extração originais (em geral phishing/suspeito/legítimo, conforme o atributo),
-não valores ausentes nem uma escala universal. Eles são preservados sem
-conversão. Os nomes abaixo seguem a API da UCI; descrições resumem o documento
-**Phishing Websites Features** incluído no pacote oficial.
+Todas as entradas são calculadas por src/features.py sobre a mesma URL disponível
+ao usuário.
 
-| Variável | Indicador codificado descrito pela fonte |
+| Característica | Definição |
 | --- | --- |
-| `having_ip_address` | Uso de endereço IP no lugar do nome de domínio |
-| `url_length` | Comprimento do endereço |
-| `shortining_service` | Uso de serviço de encurtamento |
-| `having_at_symbol` | Presença de `@` no endereço |
-| `double_slash_redirecting` | `//` em posição indicativa de redirecionamento |
-| `prefix_suffix` | Prefixo ou sufixo separado por hífen no domínio |
-| `having_sub_domain` | Quantidade de subdomínios |
-| `sslfinal_state` | Estado de HTTPS, certificado, emissor e idade |
-| `domain_registration_length` | Duração do registro do domínio |
-| `favicon` | Origem do favicon em relação ao domínio |
-| `port` | Estado de portas consideradas relevantes |
-| `https_token` | Token `https` na parte de domínio |
-| `request_url` | Objetos externos carregados de outro domínio |
-| `url_of_anchor` | Destino e domínio de âncoras |
-| `links_in_tags` | Domínio de recursos em tags Meta, Script e Link |
-| `sfh` | Conteúdo e domínio do manipulador de formulário |
-| `submitting_to_email` | Envio de informações por e-mail |
-| `abnormal_url` | Correspondência entre identidade e URL |
-| `redirect` | Quantidade de redirecionamentos |
-| `on_mouseover` | Alteração da barra de status por `onMouseOver` |
-| `rightclick` | Desativação do clique direito |
-| `popupwindow` | Solicitação de informações em pop-up |
-| `iframe` | Uso de iframe sem borda |
-| `age_of_domain` | Idade do domínio |
-| `dnsrecord` | Existência de registro DNS |
-| `web_traffic` | Tráfego/ranking do site na fonte usada pelo estudo |
-| `page_rank` | PageRank da página |
-| `google_index` | Presença no índice do Google |
-| `links_pointing_to_page` | Quantidade de links que apontam para a página |
-| `statistical_report` | Ocorrência em relatórios estatísticos usados pelo estudo |
+| url_length | Comprimento da representação canônica sem esquema/fragmento |
+| host_length | Comprimento do host normalizado |
+| path_length | Comprimento do caminho; vazio vira / |
+| query_length | Comprimento da query sem ? |
+| subdomain_count | Partes antes do domínio registrável |
+| digit_count | Quantidade de dígitos na representação canônica |
+| digit_ratio | Proporção de dígitos |
+| special_char_count | Quantidade de caracteres não alfanuméricos |
+| hyphen_count | Quantidade de hífens |
+| dot_count | Quantidade de pontos |
+| at_count | Quantidade de @ |
+| percent_count | Quantidade de % |
+| equals_count | Quantidade de = |
+| path_segment_count | Segmentos não vazios do caminho |
+| query_parameter_count | Partes da query separadas por & |
+| has_ip_host | Indicador de host IPv4/IPv6 literal |
+| has_explicit_port | Indicador de porta explícita válida |
+| longest_host_label | Comprimento da maior parte do host |
 
-Alguns atributos dependiam de serviços e informações existentes na época da
-coleta. O projeto utiliza apenas os valores tabulares já extraídos: não visita
-sites, não consulta WHOIS/DNS e não afirma que as regras permaneçam atuais.
+URLs HTTP/HTTPS com ou sem esquema são aceitas; o esquema não vira atributo.
+Host é convertido para minúsculas e IDN para punycode, enquanto caminho e query
+mantêm caixa e escapes. Fragmentos são removidos porque não são enviados ao
+servidor; porta e userinfo permanecem na representação. Espaços internos,
+controles, host/porta inválidos, outros protocolos e entradas acima de 8.192
+caracteres são rejeitados.
+
+O domínio registrável usa o snapshot público empacotado no tldextract, com
+suffix_list_urls=(), cache desativado e sufixos privados excluídos. Assim não há
+atualização nem consulta de rede. Para serviços em sufixos privados, o agrupamento
+é conservador pelo domínio sob o sufixo público. IP é seu próprio grupo; host sem
+sufixo reconhecido usa o host completo.
+
+## Limpeza e divisão
+
+URLs são canonicalizadas sem depender de http/https. Todos os casos de um canônico
+observado com os dois rótulos são excluídos; duplicatas restantes mantêm a primeira
+ocorrência. O domínio registrável forma o grupo da divisão holdout e de cada dobra
+de CV. Os relatórios agregados em reports/results registram contagens, formatação
+por classe e verificações de sobreposição.

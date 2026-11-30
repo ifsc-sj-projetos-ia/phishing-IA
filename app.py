@@ -1,108 +1,96 @@
-"""Interface Streamlit do protótipo educacional."""
+"""Interface Streamlit para triagem lexical de uma única URL."""
 
 from __future__ import annotations
-
-from io import BytesIO
 
 import pandas as pd
 import streamlit as st
 
-from src.data import EXPECTED_FEATURES, PROJECT_ROOT
-from src.predict import MODEL_PATH, InputValidationError, load_model, predict_records
-from src.preprocess import INTERNAL_TARGET_COLUMN
+from src import predict
+from src.features import URLValidationError, extract_features
+from src.predict import IncompatibleModelError
 
-SAMPLES_PATH = PROJECT_ROOT / "data" / "processed" / "test_samples.csv"
-MAX_UPLOAD_BYTES = 1_000_000
+FEATURE_LABELS = {
+    "url_length": "Comprimento da URL canônica",
+    "host_length": "Comprimento do host",
+    "path_length": "Comprimento do caminho",
+    "query_length": "Comprimento da consulta",
+    "subdomain_count": "Quantidade de subdomínios",
+    "digit_count": "Quantidade de dígitos",
+    "digit_ratio": "Proporção de dígitos",
+    "special_char_count": "Caracteres não alfanuméricos",
+    "hyphen_count": "Hífens",
+    "dot_count": "Pontos",
+    "at_count": "Arrobas",
+    "percent_count": "Sinais de porcentagem",
+    "equals_count": "Sinais de igualdade",
+    "path_segment_count": "Segmentos de caminho",
+    "query_parameter_count": "Parâmetros de consulta",
+    "has_ip_host": "Host é um endereço IP",
+    "has_explicit_port": "Porta explícita",
+    "longest_host_label": "Maior parte do host",
+}
 
-st.set_page_config(page_title="Detector de Phishing", page_icon="🛡️", layout="wide")
-st.title("Detector de Sites de Phishing com Machine Learning")
-st.warning(
-    "Protótipo educacional: analisa apenas os 30 atributos tabulares já extraídos. "
-    "Não analisa URLs, não visita sites e não oferece garantia de segurança."
+st.set_page_config(page_title="Detector de Phishing", page_icon="🛡️")
+st.title("Triagem de risco de URL")
+st.write(
+    "Cole um endereço HTTP/HTTPS, com ou sem esquema. A análise é feita localmente "
+    "sobre o texto da URL; o endereço não é aberto nem armazenado."
 )
+
+url = st.text_input(
+    "URL para analisar",
+    placeholder="exemplo.test/caminho",
+    help="Aceita HTTP/HTTPS. Não cole credenciais ou tokens sensíveis.",
+)
+analyze = st.button("Analisar URL", type="primary")
 
 
 @st.cache_resource
 def cached_model():
-    return load_model()
+    return predict.load_model()
 
 
-@st.cache_data
-def cached_samples() -> pd.DataFrame:
-    return pd.read_csv(SAMPLES_PATH)
-
-
-def show_prediction(result: pd.Series) -> None:
-    if int(result["classe_interna"]) == 1:
-        st.error(result["resultado"])
-    else:
-        st.success(result["resultado"])
-    st.metric(
-        "Probabilidade estimada de phishing",
-        f"{float(result['probabilidade_phishing']):.1%}",
-        help="Estimativa do modelo, não uma probabilidade calibrada nem garantia de segurança.",
-    )
-
-
-if not MODEL_PATH.is_file():
-    st.info("O modelo local ainda não existe. Execute `python -m src.train` na raiz do projeto.")
-    st.stop()
-
-try:
-    model = cached_model()
-except (OSError, TypeError, ValueError) as error:
-    st.error(f"Não foi possível carregar o modelo local: {error}")
-    st.stop()
-
-example_tab, csv_tab = st.tabs(["Analisar exemplo", "Analisar CSV"])
-
-with example_tab:
-    st.subheader("Exemplo do teste reservado")
-    if not SAMPLES_PATH.is_file():
-        st.info("As amostras não existem. Execute `python -m src.train` para gerá-las.")
-    else:
-        samples = cached_samples()
-        selected = st.selectbox(
-            "Escolha uma amostra",
-            options=range(len(samples)),
-            format_func=lambda index: f"Amostra {index + 1}",
+if analyze:
+    try:
+        # Validar antes de carregar o artefato produz o erro mais útil ao usuário.
+        features = extract_features(url)
+        result = predict.predict_url(cached_model(), url)
+    except URLValidationError as error:
+        st.error(f"URL inválida: {error}")
+    except FileNotFoundError:
+        st.error(
+            "O modelo treinado não foi encontrado. Na raiz do projeto, execute "
+            "python -m src.data e depois python -m src.train."
         )
-        sample = samples.iloc[[selected]]
-        attributes = sample.loc[:, EXPECTED_FEATURES]
-        st.dataframe(attributes, use_container_width=True, hide_index=True)
-        if st.button("Executar previsão", type="primary"):
-            prediction = predict_records(model, attributes).iloc[0]
-            show_prediction(prediction)
-            actual = int(sample.iloc[0][INTERNAL_TARGET_COLUMN])
-            actual_text = "Phishing" if actual == 1 else "Legítimo"
-            st.write(f"Rótulo verdadeiro (revelado após a previsão): **{actual_text}**.")
-
-with csv_tab:
-    st.subheader("Analisar arquivo CSV")
-    st.write(
-        "Envie até 1.000 linhas e 1 MB, com exatamente as 30 colunas esperadas. "
-        "Um exemplo está em `data/example_input.csv`. O arquivo não é armazenado."
-    )
-    uploaded = st.file_uploader("Arquivo CSV", type=["csv"])
-    if uploaded is not None:
-        content = uploaded.getvalue()
-        if len(content) > MAX_UPLOAD_BYTES:
-            st.error("O arquivo excede o limite de 1 MB.")
+    except (IncompatibleModelError, OSError, TypeError, ValueError) as error:
+        st.error(
+            "O modelo local é incompatível ou não pôde ser carregado. "
+            f"Execute python -m src.train novamente. Detalhe: {error}"
+        )
+    else:
+        if int(result["classe_interna"]) == 1:
+            st.error(result["resultado"])
         else:
-            try:
-                incoming = pd.read_csv(BytesIO(content))
-                results = predict_records(model, incoming)
-            except (pd.errors.ParserError, UnicodeDecodeError) as error:
-                st.error(f"Não foi possível ler o CSV: {error}")
-            except InputValidationError as error:
-                st.error(str(error))
-            else:
-                display = results.loc[:, ["resultado", "probabilidade_phishing"]].copy()
-                display["probabilidade_phishing"] = display["probabilidade_phishing"].map(
-                    lambda value: f"{value:.1%}"
-                )
-                st.dataframe(display, use_container_width=True)
-                st.caption(
-                    "As probabilidades são estimativas do modelo e não devem ser usadas "
-                    "isoladamente para tomar decisões de segurança."
-                )
+            st.success(result["resultado"])
+        st.metric(
+            "Score de phishing do modelo",
+            f"{float(result['probabilidade_phishing']):.1%}",
+            help="Score não calibrado; não representa probabilidade real de fraude.",
+        )
+        st.warning(
+            "Triagem educacional: o modelo considera somente sinais lexicais do endereço. "
+            "Ele não inspeciona a página, redirecionamentos, certificado, DNS, reputação "
+            "ou conteúdo e não pode garantir que um site seja seguro ou malicioso."
+        )
+        with st.expander("Sinais numéricos analisados"):
+            st.caption(
+                "Estes valores são entradas do modelo, não causas nem explicações "
+                "individuais para a classificação."
+            )
+            display = pd.DataFrame(
+                {
+                    "Sinal": [FEATURE_LABELS[name] for name in features],
+                    "Valor": list(features.values()),
+                }
+            )
+            st.dataframe(display, hide_index=True, use_container_width=True)

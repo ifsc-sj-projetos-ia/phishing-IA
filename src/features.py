@@ -35,6 +35,10 @@ FEATURE_NAMES = [
 ]
 
 _SCHEME_PATTERN = re.compile(r"^([A-Za-z][A-Za-z0-9+.-]*):")
+_SCHEME_WITH_AUTHORITY_PATTERN = re.compile(
+    r"^([A-Za-z][A-Za-z0-9+.-]*)://"
+)
+_SCHEMELESS_HOST_PORT_PATTERN = re.compile(r"^[^/?#]+:\d+(?:[/?#]|$)")
 _HOST_LABEL_PATTERN = re.compile(r"^[a-z0-9-]+$")
 _EXTRACT = tldextract.TLDExtract(
     cache_dir=None,
@@ -117,12 +121,17 @@ def normalize_url(raw_url: str) -> NormalizedURL:
     if _contains_forbidden_whitespace(value):
         raise URLValidationError("A URL não pode conter espaços ou caracteres de controle.")
 
-    scheme_match = _SCHEME_PATTERN.match(value)
+    scheme_match = _SCHEME_WITH_AUTHORITY_PATTERN.match(value)
     if scheme_match:
         scheme = scheme_match.group(1).lower()
         if scheme not in {"http", "https"}:
             raise URLValidationError("Somente URLs HTTP ou HTTPS são aceitas.")
         parsed = urlsplit(value)
+    elif (
+        _SCHEME_PATTERN.match(value)
+        and not _SCHEMELESS_HOST_PORT_PATTERN.match(value)
+    ):
+        raise URLValidationError("Somente URLs HTTP ou HTTPS são aceitas.")
     else:
         parsed = urlsplit(f"//{value}")
 

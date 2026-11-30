@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import joblib
+import numpy as np
 import pandas as pd
 import pytest
 from sklearn.ensemble import RandomForestClassifier
@@ -45,7 +46,7 @@ def test_predict_url_extracts_features_and_returns_positive_score() -> None:
     result = predict_url(artifact, "https://192.0.2.1/account?token=999")
     assert result["classe_interna"] in {0, 1}
     assert 0 <= float(result["probabilidade_phishing"]) <= 1
-    assert result["resultado"] in {"Possível phishing", "Provavelmente legítima"}
+    assert result["resultado"] in {"Possível phishing", "Provavelmente legítimo"}
 
 
 def test_load_model_rejects_incompatible_metadata(tmp_path: Path) -> None:
@@ -60,3 +61,20 @@ def test_load_model_rejects_incompatible_metadata(tmp_path: Path) -> None:
 def test_predict_rejects_unversioned_estimator() -> None:
     with pytest.raises(IncompatibleModelError, match="modelo e metadados"):
         predict_url(fitted_artifact()["model"], "example.com")
+
+
+def test_positive_class_is_located_in_reversed_classes() -> None:
+    class ReversedClassModel:
+        classes_ = np.array([1, 0])
+        feature_names_in_ = np.array(FEATURE_NAMES)
+
+        def predict(self, inputs):
+            return np.array([1])
+
+        def predict_proba(self, inputs):
+            return np.array([[0.8, 0.2]])
+
+    artifact = fitted_artifact()
+    artifact["model"] = ReversedClassModel()
+    result = predict_url(artifact, "new.example/path")
+    assert result["probabilidade_phishing"] == pytest.approx(0.8)

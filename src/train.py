@@ -7,6 +7,7 @@ import json
 import platform
 import time
 from dataclasses import dataclass
+from importlib.metadata import version
 from typing import Any
 
 import joblib
@@ -19,7 +20,7 @@ from sklearn.model_selection import GridSearchCV, StratifiedGroupKFold, cross_va
 from sklearn.pipeline import Pipeline
 from sklearn.tree import DecisionTreeClassifier
 
-from src.data import PROJECT_ROOT, load_dataset
+from src.data import PROJECT_ROOT, RAW_DATA_PATH, load_dataset
 from src.evaluate import (
     evaluate_classifier,
     positive_class_scores,
@@ -221,11 +222,15 @@ def _save_error_analysis(
 def _artifact_metadata(selected: Candidate) -> dict[str, Any]:
     return {
         "artifact_schema_version": ARTIFACT_SCHEMA_VERSION,
+        "dataset_uci_id": 967,
+        "dataset_sha256": hashlib.sha256(RAW_DATA_PATH.read_bytes()).hexdigest(),
         "feature_schema_version": FEATURE_SCHEMA_VERSION,
         "feature_names": FEATURE_NAMES,
         "positive_class": 1,
         "class_mapping": {"0": "legitimate", "1": "phishing"},
         "selected_model": selected.name,
+        "selection_cv_f1_mean": selected.cv_f1_mean,
+        "selection_cv_f1_std": selected.cv_f1_std,
         "parameters": selected.parameters,
     }
 
@@ -284,6 +289,8 @@ def train() -> dict[str, Any]:
         "artifact_size_bytes": MODEL_PATH.stat().st_size,
         "python_version": platform.python_version(),
         "scikit_learn_version": sklearn.__version__,
+        "pandas_version": pd.__version__,
+        "tldextract_version": version("tldextract"),
         "random_state": RANDOM_STATE,
         "cv_splits": CV_SPLITS,
         "split_strategy": (

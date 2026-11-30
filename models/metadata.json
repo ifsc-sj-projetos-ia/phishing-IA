@@ -1,5 +1,7 @@
 {
   "artifact_schema_version": 1,
+  "dataset_uci_id": 967,
+  "dataset_sha256": "c99a43450a0e7cf46598255a08dd21706fac11dd7d71491caf3d80657dcce999",
   "feature_schema_version": "url-lexical-v1",
   "feature_names": [
     "url_length",
@@ -27,16 +29,20 @@
     "1": "phishing"
   },
   "selected_model": "Floresta aleatória",
+  "selection_cv_f1_mean": 0.7925181320091533,
+  "selection_cv_f1_std": 0.030472712908773934,
   "parameters": {
     "max_depth": null,
     "min_samples_leaf": 3,
     "n_estimators": 120
   },
   "artifact": "models/url_phishing_detector.joblib",
-  "artifact_sha256": "29dff4f02b99ae30e755650d0e1fcba9b8bb2403cea161949bd139290beb3281",
-  "artifact_size_bytes": 5467765,
+  "artifact_sha256": "28da3655a2da8a5cb38df02d57196e4288510924f8e7eb2ae1bf1602bcb4fe08",
+  "artifact_size_bytes": 5467910,
   "python_version": "3.12.3",
   "scikit_learn_version": "1.5.2",
+  "pandas_version": "2.2.3",
+  "tldextract_version": "5.1.3",
   "random_state": 42,
   "cv_splits": 3,
   "split_strategy": "Holdout and CV use StratifiedGroupKFold with registered domain groups.",
