@@ -2,37 +2,40 @@ from __future__ import annotations
 
 import pandas as pd
 
-from src.data import EXPECTED_COLUMNS, EXPECTED_FEATURES
-from src.preprocess import prepare_features_target, split_grouped_data
+from src.features import FEATURE_NAMES
+from src.preprocess import prepare_dataset, split_dataset
 
 
 def grouped_fixture() -> pd.DataFrame:
-    rows = []
-    for index in range(20):
-        row = {
-            column: (-1 if (index + position) % 3 == 0 else 1)
-            for position, column in enumerate(EXPECTED_FEATURES)
-        }
-        row["url_length"] = (index % 3) - 1
-        row["having_sub_domain"] = ((index // 2) % 3) - 1
-        row["redirect"] = index % 2
-        row["result"] = -1 if index % 2 == 0 else 1
-        rows.extend([row.copy(), row.copy()])
-    return pd.DataFrame(rows, columns=EXPECTED_COLUMNS)
+    rows: list[dict[str, object]] = []
+    for index in range(30):
+        label = index % 2
+        domain = f"group-{index}.example"
+        rows.append({"URL": f"https://{domain}/path/{index}?id={index}", "label": label})
+        rows.append({"URL": f"{domain}/path/{index}?id={index}", "label": label})
+    rows.extend(
+        [
+            {"URL": "https://conflict.example/login", "label": 0},
+            {"URL": "conflict.example/login", "label": 1},
+        ]
+    )
+    return pd.DataFrame(rows, columns=["URL", "label"])
 
 
-def test_positive_label_mapping_and_target_exclusion() -> None:
-    X, y = prepare_features_target(grouped_fixture())
-    assert "result" not in X.columns
-    assert list(X.columns) == EXPECTED_FEATURES
-    assert y.iloc[0] == 1
-    assert y.iloc[2] == 0
+def test_mapping_deduplication_and_conflict_removal() -> None:
+    prepared = prepare_dataset(grouped_fixture())
+    assert list(prepared.X.columns) == FEATURE_NAMES
+    assert prepared.audit["duplicate_rows_removed"] == 30
+    assert prepared.audit["conflicting_canonical_urls_removed"] == 1
+    assert prepared.audit["conflicting_rows_removed"] == 2
+    assert prepared.audit["final_rows"] == 30
+    assert prepared.y.iloc[0] == 1
+    assert prepared.y.iloc[1] == 0
 
 
-def test_split_keeps_identical_vectors_in_one_partition() -> None:
-    X, y = prepare_features_target(grouped_fixture())
-    split = split_grouped_data(X, y)
-    train_vectors = set(map(tuple, split.X_train.to_numpy().tolist()))
-    test_vectors = set(map(tuple, split.X_test.to_numpy().tolist()))
-    assert train_vectors.isdisjoint(test_vectors)
+def test_split_keeps_domains_and_urls_in_one_partition() -> None:
+    prepared = prepare_dataset(grouped_fixture())
+    split = split_dataset(prepared)
     assert set(split.groups_train).isdisjoint(split.groups_test)
+    assert set(split.canonical_train).isdisjoint(split.canonical_test)
+    assert split.y_train.nunique() == split.y_test.nunique() == 2
