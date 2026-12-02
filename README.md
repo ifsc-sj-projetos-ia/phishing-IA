@@ -98,6 +98,12 @@ consulta primeiro a lista dos 10 mil domínios mais acessados.
 ## Como executar
 
 **Opção 1: navegador.** Abra a [demo](https://ifsc-sj-projetos-ia.github.io/phishing-IA/).
+Ao clicar em "Lançar", uma vara de pesca arremessa a boia e o anzol afunda até a
+profundidade do score. Se passar da linha do limiar (60%), um peixe morde e o
+resultado é "possível phishing". A página também mostra os n-gramas com mais peso
+no modelo e, em cards, as limitações que o usuário precisa conhecer. Ela funciona
+em telas a partir de 320px e apresenta só o modelo publicado; a comparação com o
+primeiro experimento fica neste README, no relatório e no notebook.
 
 **Opção 2: Colab.** Abra o [notebook](https://colab.research.google.com/github/ifsc-sj-projetos-ia/phishing-IA/blob/main/notebooks/phishing_colab.ipynb)
 e use *Ambiente de execução → Executar tudo* (≈5 min).
