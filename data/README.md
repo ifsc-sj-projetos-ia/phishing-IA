@@ -17,28 +17,51 @@ para 1=phishing e 0=legítimo internamente.
 
 A licença MIT do repositório cobre o código, não os dados CC BY 4.0.
 
+## Lista Tranco (exemplos legítimos extras)
+
+[Tranco](https://tranco-list.eu/) é um ranking acadêmico dos domínios mais
+acessados, resistente a manipulação (Le Pochat et al., *Tranco: A
+Research-Oriented Top Sites Ranking Hardened Against Manipulation*, NDSS 2019).
+Usamos a versão fixa `JZYLY` (<https://tranco-list.eu/list/JZYLY/1000000>),
+salva em `data/raw/tranco_JZYLY.csv`:
+
+- os 50 mil primeiros domínios entram no treino como legítimos, exceto os que já
+  aparecem na PhiUSIIL;
+- os 10 mil primeiros formam a lista de reputação da página, exceto os que a
+  PhiUSIIL rotula como phishing.
+
+Motivo: os legítimos da PhiUSIIL quase não incluem marcas muito conhecidas, e o
+modelo passava a desconfiar justamente delas.
+
 ## Obtenção reproduzível
 
     python -m src.data
 
 O comando usa ucimlrepo.fetch_ucirepo(id=967), confere esquema, rótulos,
 235.795 linhas e contagens de classe, e grava apenas URL,label em
-data/raw/phiusiil_urls.csv. Para atualizar deliberadamente o cache, use --force.
+data/raw/phiusiil_urls.csv. Em seguida, baixa a lista Tranco fixa. Para atualizar deliberadamente o cache, use --force.
 
 Se a API estiver indisponível, baixe PhiUSIIL_Phishing_URL_Dataset.csv pela
 página oficial e execute:
 
     python -m src.data --csv "caminho/PhiUSIIL_Phishing_URL_Dataset.csv"
 
-O arquivo bruto e os dados processados são ignorados pelo Git. Fonte, autores,
+Os arquivos brutos são ignorados pelo Git. Fonte, autores,
 licença, data, contagens e SHA-256 da cópia reduzida ficam em
 reports/results/dataset_metadata.json. Nenhuma URL é incluída em relatórios
 versionados.
 
-## Características recalculadas
+## Representação do modelo final
 
-Todas as entradas são calculadas por src/features.py sobre a mesma URL disponível
-ao usuário.
+O modelo publicado usa apenas o **domínio registrável** de cada URL. O motivo é
+o atalho da fonte: todas as URLs legítimas têm `www.` e nenhuma tem caminho
+(veja reports/figures/shortcut_formatting.png). O domínio passa por um TF-IDF de
+n-gramas de 2 a 5 caracteres (analisador `char_wb`, 50 mil termos).
+
+## Características lexicais (experimento 1)
+
+Os 18 sinais abaixo são calculados por src/features.py e usados no experimento
+que reproduz o modelo original e mede o atalho.
 
 | Característica | Definição |
 | --- | --- |
@@ -78,6 +101,8 @@ sufixo reconhecido usa o host completo.
 
 URLs são canonicalizadas sem depender de http/https. Todos os casos de um canônico
 observado com os dois rótulos são excluídos; duplicatas restantes mantêm a primeira
-ocorrência. O domínio registrável forma o grupo da divisão holdout e de cada dobra
-de CV. Os relatórios agregados em reports/results registram contagens, formatação
+ocorrência. No experimento 1, o domínio registrável forma o grupo da divisão
+holdout e de cada dobra de CV. No experimento 2, cada domínio aparece uma única
+vez (domínios com os dois rótulos são descartados), e o split é estratificado por
+classe e por fonte. Os relatórios agregados em reports/results registram contagens, formatação
 por classe e verificações de sobreposição.

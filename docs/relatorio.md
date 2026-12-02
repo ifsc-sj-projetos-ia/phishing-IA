@@ -1,73 +1,109 @@
-# Relatório curto — triagem de phishing por URL
+# Relatório — triagem de phishing por domínio
 
 ## 1. Escopo e requisitos funcionais
 
-O problema abordado é a triagem de um link suspeito antes que a pessoa o acesse.
-A interface recebe uma URL HTTP/HTTPS, inclusive sem esquema e inédita para o
-treino, extrai sinais localmente e apresenta a classificação real de um modelo e
-um score. Não há preenchimento manual de atributos ou upload de CSV.
+**Problema.** Decidir, antes do clique, se um link merece desconfiança, usando
+apenas o texto do endereço.
 
-O protótipo não abre o endereço, faz scraping, consulta DNS/WHOIS, certificado ou
-reputação, nem armazena a entrada. Baseline, árvore e floresta, avaliação,
-gráficos e persistência reaproveitam a estrutura anterior; aquisição,
-características, grupos, inferência e interface foram adaptados ao novo contrato.
+**Requisitos funcionais:**
+- RF1: receber uma URL HTTP/HTTPS, com ou sem esquema, inclusive nunca vista no treino.
+- RF2: rejeitar entradas inválidas (outros protocolos, espaços, host inválido) com mensagem clara.
+- RF3: classificar o domínio como "possível phishing" ou "provavelmente legítimo" e exibir o score e o limiar.
+- RF4: reconhecer domínios populares (top 10 mil da Tranco) sem passar pelo modelo.
+- RF5: mostrar os trechos do domínio que mais contribuíram para a decisão.
+- RF6: funcionar sem servidor (GitHub Pages) e sem enviar a URL a terceiros.
+- RF7: reproduzir o treino e as métricas com um comando (`python -m src.train`) ou pelo notebook no Colab.
+
+**Fora de escopo:** abrir a página, consultar DNS/WHOIS/certificado, bloquear
+links automaticamente.
 
 ## 2. Dados e metodologia
 
-Foi usado PhiUSIIL Phishing URL (Website), UCI 967, de Arvind Prasad e Shalini
-Chandra (2024), CC BY 4.0. Das 54 variáveis de entrada da publicação, somente URL
-foi usada, junto ao alvo label. A base possui 235.795 linhas: 100.945 phishing e
-134.850 legítimas. O mapeamento original 0=phishing e 1=legítimo foi invertido
-explicitamente para a classe positiva interna 1=phishing.
+**Fontes.** PhiUSIIL (UCI 967, CC BY 4.0), com 235.795 URLs; foram usadas apenas
+as colunas `URL` e `label`. O rótulo original 0=phishing foi invertido para a
+classe positiva interna 1=phishing. Como exemplos legítimos extras, foram usados
+50 mil domínios da lista Tranco, na versão fixa `JZYLY`.
 
-Dezoito sinais lexicais são recalculados a partir do texto: comprimentos,
-subdomínios, dígitos, caracteres especiais, caminho/query, IP e porta. Esquema e
-fragmento são excluídos; IDN e host são normalizados. O snapshot local da Public
-Suffix List agrupa por domínio registrável sem rede.
+**Auditoria.** A inspeção inicial mostrou que 100% das 134.850 URLs legítimas
+seguem o formato `https://www.<domínio>`, sem caminho nem query. Entre as
+100.945 de phishing, 41% têm `www.`, 27% têm caminho e 6% têm query. Assim, o
+formato da URL denuncia o rótulo: a regra "sem `www.` = phishing" atinge F1 0,75
+com precisão 1,00, sem nenhum aprendizado.
 
-A limpeza removeu 86 linhas de 43 URLs canônicas conflitantes e 2.853 duplicatas,
-restando 232.856 registros e 175.466 domínios. Uma dobra agrupada próxima de 20%
-reservou 46.748 registros para teste; 186.108 ficaram no treino. Não houve
-sobreposição de domínio ou URL canônica. Hiperparâmetros foram escolhidos por F1
-de phishing em CV agrupada de três dobras no treino, com semente 42. O teste foi
-consultado apenas depois da seleção.
+**Limpeza.**
+- Normalização da URL: host em minúsculas, IDN para punycode, sem esquema e sem fragmento.
+- Remoção de 2.853 duplicatas e de 43 URLs conflitantes (86 linhas).
+- Redução ao domínio registrável pela Public Suffix List offline, descartando 77 domínios conflitantes.
+- Exclusão dos domínios da Tranco que já estavam na PhiUSIIL (7.405).
 
-## 3. Resultados observados
+A base final tem 217.983 domínios: 174.590 legítimos e 43.393 phishing.
 
-O Dummy obteve F1 médio 0,0000. A árvore de decisão obteve 0,7886 ± 0,0245 e a
-Random Forest, 0,7925 ± 0,0305. A floresta foi escolhida com 120 árvores,
-profundidade sem limite e folha mínima 3.
+**Experimentos.**
+1. *URL completa:* 18 sinais lexicais (comprimentos, dígitos, hífens, IP, porta,
+   caminho etc.), com Dummy, árvore e floresta aleatória. O split e a CV são
+   agrupados por domínio, para evitar vazamento.
+2. *Domínio registrável:* Dummy, floresta com os 18 sinais, e TF-IDF de n-gramas
+   de caracteres (2 a 5) + regressão logística. O split é estratificado por
+   classe e por fonte; cada domínio aparece uma única vez.
 
-No teste reservado, foram medidos acurácia 0,8707, precisão de phishing 0,9302,
-recall 0,7502, F1 0,8305 e ROC-AUC 0,9040. A matriz contém 25.896 verdadeiros
-negativos, 1.112 falsos positivos, 4.931 falsos negativos e 14.809 verdadeiros
-positivos. Inferir as 46.748 linhas levou 0,3262 s nessa execução
-(0,0070 ms/linha, aproximadamente).
+A seleção usa o F1 de phishing em CV de 3 dobras, só no treino. O limiar foi
+escolhido por predições fora-da-dobra do treino, e o teste (20%) foi consultado
+uma única vez.
 
-Os resultados representam uma partição por domínio dessa coleta histórica. Eles
-não demonstram desempenho em toda a internet, independência entre campanhas,
-generalização temporal ou validação externa.
+## 3. Resultados
 
-## 4. Ética, privacidade e limitações
+| | F1 | Precisão | Recall | ROC-AUC |
+| --- | ---: | ---: | ---: | ---: |
+| Regra `sem www.` | 0,752 | 1,000 | 0,603 | — |
+| Exp. 1: floresta, URL completa | 0,831 | 0,930 | 0,750 | 0,904 |
+| **Exp. 2: n-gramas + reg. logística, domínio** | **0,551** | **0,571** | **0,532** | **0,811** |
 
-A auditoria encontrou um atalho potencial: todas as URLs legítimas da fonte estão
-sem caminho e query, enquanto 27.456 URLs phishing têm caminho e 6.079 têm query.
-Tornar a representação independente do esquema reduz um viés de formatação, mas
-não elimina esse nem outros vieses de seleção/coleta. Características e
-importâncias representam associações, não explicações causais.
+O experimento 1 parece melhor, mas está inflado pelo atalho de formatação: a
+própria regra trivial já explica a maior parte do F1. Fora da base, URLs
+legítimas com caminho (`github.com/usuario/repo`) seriam marcadas como golpe. O
+experimento 2 resolve um problema mais difícil e mais honesto.
 
-A coleta é histórica e ameaças mudam. Uma análise exclusivamente lexical não vê
-conteúdo, redirecionamentos, infraestrutura comprometida ou reputação; URLs novas
-podem seguir padrões diferentes. Não houve validação temporal nem externa. O
-score da floresta não foi calibrado e não é probabilidade real de fraude.
+A floresta sobre sinais do domínio falhou (F1 0,16), porque contagens não
+capturam o vocabulário dos golpes. Os n-gramas, por outro lado, aprendem padrões
+interpretáveis:
+- **Phishing:** TLDs gratuitos e abusados (`.ga`, `.cf`, `.ml`, `.gq`).
+- **Legítimo:** `.gov`, `.edu` e TLDs nacionais como `.jp` e `.ie`.
 
-Falsos negativos podem expor pessoas a golpe e falsos positivos podem desacreditar
-recursos legítimos. Portanto, a ferramenta não deve liberar, bloquear ou garantir
-segurança automaticamente. É uma triagem educacional que exige revisão humana e,
-em uso real, mecanismos atualizados adicionais.
+O ajuste de limiar de 0,5 para 0,6 elevou o F1 de 0,535 para 0,551 e reduziu os
+falsos positivos em domínios populares de 28% para 17%.
 
-URLs submetidas ficam apenas em memória, não são abertas, registradas em logs,
-relatórios ou enviadas a terceiros. Ainda assim, o usuário deve evitar colar
-credenciais ou tokens presentes na query. Os resultados versionados são somente
-agregados. A licença MIT cobre o código; a base e sua atribuição permanecem sob
-CC BY 4.0.
+**Análise de erros.** Domínios curtos e de marca (`instagram.com`, `gmail.com`)
+são falsos positivos frequentes. Pelo texto, nada os distingue de nomes
+aleatórios. Por isso, a demo combina o modelo com a lista de reputação, como
+fazem os sistemas reais. `google.com` ficou fora dessa lista porque a PhiUSIIL
+rotula como phishing páginas hospedadas em serviços do Google, um exemplo de
+como plataformas legítimas são abusadas.
+
+## 4. Ética, vieses e limitações
+
+- **Viés de coleta.** As duas classes vieram de processos diferentes: legítimos
+  de rankings de popularidade, phishing de feeds de denúncia. O modelo pode
+  aprender "popular vs. impopular" em vez de "seguro vs. golpe". Domínios
+  legítimos pequenos, novos ou de países pouco representados tendem a ser
+  acusados injustamente. Para um comércio local, isso significa perder
+  credibilidade.
+- **Atalhos.** Métricas altas não garantem um modelo útil. Este projeto mostra
+  um F1 de 0,83 que mede o formato da URL, e não o golpe. Toda base deve ser
+  auditada antes do treino.
+- **Limitações técnicas.**
+  - O modelo vê só o domínio: um golpe hospedado em plataforma legítima ou em
+    site comprometido passa despercebido.
+  - A base é histórica, e os golpes mudam.
+  - O score não é calibrado e não houve validação temporal nem externa.
+- **Consequências dos erros.** Um falso negativo pode expor alguém a fraude, e
+  um falso positivo pode gerar alarme e descrédito. Por isso, a ferramenta é de
+  triagem educacional e não deve bloquear, liberar ou garantir segurança.
+- **Privacidade.**
+  - A inferência roda localmente no navegador: a URL não é aberta, registrada
+    nem enviada.
+  - O modelo usa só o domínio, e não o caminho ou a query, onde costumam estar
+    tokens e dados pessoais.
+  - Os relatórios versionados guardam apenas contagens e domínios públicos
+    populares.
+- **Licenças.** O código é MIT. A PhiUSIIL é CC BY 4.0, com atribuição aos
+  autores. A Tranco é citada conforme pedem seus autores.
