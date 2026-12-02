@@ -250,7 +250,7 @@
     background: var(--accent); color: var(--accent-ink); min-height: 48svh;
     display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; align-items: end;
   }
-  .band.intro h2 { grid-column: 1 / span 7; font-size: clamp(4.5rem, 2.6rem + 6vw, 7.5rem); }
+  .band.intro h2 { grid-column: 1 / span 7; font-size: clamp(4.5rem, 2.6rem + 6vw, 7.5rem); line-height: 1; } /* til do Ã não invade a linha de cima */
   .band.intro figure { grid-column: 9 / span 4; margin: 0; align-self: stretch; }
   .band.intro img { width: 100%; height: 100%; max-height: 380px; object-fit: cover; }
   .band .q { grid-column: 1 / span 5; font: 600 var(--step-lead)/1.25 var(--text); text-transform: none; }
