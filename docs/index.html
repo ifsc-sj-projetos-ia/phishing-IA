@@ -83,14 +83,14 @@
     overflow: hidden;
   }
   .hero h1 {
-    margin: 6vh auto 0; text-align: center; position: relative; z-index: 2;
-    font-size: clamp(5rem, 11.5vw, 12.5rem); line-height: 0.86; letter-spacing: -0.01em;
+    margin: 4svh auto 0; text-align: center; position: relative; z-index: 2;
+    font-size: clamp(4.5rem, min(11.5vw, 18svh), 12.5rem); line-height: 0.86; letter-spacing: -0.01em;
   }
   .hero h1 .line { display: block; overflow: hidden; padding: 0.14em 0 0.04em; margin-top: -0.14em; }
   .hero h1 .line > span { display: block; }
   .hero-figure {
     position: relative; z-index: 1; width: min(34vw, 520px); aspect-ratio: 3 / 4;
-    margin: -1.6vw auto 0; overflow: hidden; flex: 0 0 auto;
+    margin: clamp(16px, 3svh, 32px) auto 0; overflow: hidden; flex: 0 0 auto;
   }
   .hero-figure img {
     width: 100%; height: 100%; object-fit: cover; object-position: 72% 45%;
@@ -106,11 +106,12 @@
   .hero-side strong { color: var(--accent); font-weight: 600; }
   .hero-side .btn { margin-top: 16px; }
   .hero-caption { font-size: var(--step-small); color: var(--muted); margin-top: 8px; }
-  @media (min-width: 861px) { .hero { height: 100svh; min-height: 640px; } }
+  /* O herói cabe na janela descontando o menu (84px), para os textos de rodapé ficarem visíveis. */
+  @media (min-width: 861px) { .hero { height: calc(100svh - 84px); min-height: 480px; } }
   @media (max-width: 860px) {
     .hero { min-height: auto; }
     .hero h1 { font-size: 21vw; margin-top: 6vh; }
-    .hero-figure { width: 68vw; margin-top: -2vw; }
+    .hero-figure { width: 68vw; margin-top: 20px; }
     .hero-side { position: static; width: auto; padding: 24px var(--margin) 0; text-align: left; }
     .hero-side.right { text-align: left; padding-bottom: 8px; }
   }
