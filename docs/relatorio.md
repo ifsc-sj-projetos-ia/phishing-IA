@@ -12,7 +12,8 @@ apenas o texto do endereço.
 - RF4: reconhecer domínios populares (top 10 mil da Tranco) sem passar pelo modelo.
 - RF5: mostrar os trechos do domínio que mais contribuíram para a decisão.
 - RF6: funcionar sem servidor (GitHub Pages) e sem enviar a URL a terceiros.
-- RF7: reproduzir o treino e as métricas com um comando (`python -m src.train`) ou pelo notebook no Colab.
+- RF7: informar na própria página as limitações do modelo (taxa de acerto, viés, golpes em sites legítimos) e funcionar em celulares a partir de 320px.
+- RF8: reproduzir o treino e as métricas com um comando (`python -m src.train`) ou pelo notebook no Colab.
 
 **Fora de escopo:** abrir a página, consultar DNS/WHOIS/certificado, bloquear
 links automaticamente.
