@@ -72,8 +72,8 @@ def prepare_dataset(data: pd.DataFrame) -> PreparedDataset:
     records: list[dict[str, Any]] = []
     invalid_count = 0
     formatting: dict[str, dict[str, int]] = {
-        "0": {"with_scheme": 0, "without_scheme": 0, "with_path": 0, "with_query": 0},
-        "1": {"with_scheme": 0, "without_scheme": 0, "with_path": 0, "with_query": 0},
+        "0": {"with_scheme": 0, "without_scheme": 0, "with_path": 0, "with_query": 0, "with_www": 0},
+        "1": {"with_scheme": 0, "without_scheme": 0, "with_path": 0, "with_query": 0, "with_www": 0},
     }
 
     for raw_url, raw_label in data[[URL_COLUMN, TARGET_COLUMN]].itertuples(
@@ -95,6 +95,7 @@ def prepare_dataset(data: pd.DataFrame) -> PreparedDataset:
         formatting[label_key][scheme_key] += 1
         formatting[label_key]["with_path"] += int(normalized.path not in {"", "/"})
         formatting[label_key]["with_query"] += int(bool(normalized.query))
+        formatting[label_key]["with_www"] += int(normalized.host.startswith("www."))
 
         record: dict[str, Any] = dict(extract_features_from_normalized(normalized))
         record.update(
@@ -210,3 +211,65 @@ def split_dataset(
     if set(split.canonical_train).intersection(split.canonical_test):
         raise RuntimeError("A divisão compartilhou URLs entre treino e teste.")
     return split
+
+
+@dataclass(frozen=True)
+class DomainDataset:
+    """Um registro por domínio registrável: a representação usada pelo modelo final."""
+
+    domains: pd.Series
+    y: pd.Series
+    source: pd.Series
+    audit: dict[str, Any]
+
+
+def prepare_domains(prepared: PreparedDataset, tranco: pd.Series) -> DomainDataset:
+    """Reduz cada URL ao domínio registrável e acrescenta domínios populares legítimos.
+
+    O domínio elimina os atalhos de formatação da fonte (``www.``, caminho, query),
+    presentes em todas as URLs legítimas e só em parte das de phishing.
+    """
+
+    phiusiil = pd.DataFrame(
+        {"domain": prepared.groups.astype(str), "y": prepared.y, "source": "phiusiil"}
+    )
+    labels_per_domain = phiusiil.groupby("domain")["y"].nunique()
+    conflicting = labels_per_domain[labels_per_domain > 1].index
+    phiusiil = phiusiil[~phiusiil["domain"].isin(conflicting)].drop_duplicates("domain")
+
+    tranco_domains = []
+    invalid_tranco = 0
+    for raw in tranco:
+        try:
+            normalized = normalize_url(raw)
+        except URLValidationError:
+            invalid_tranco += 1
+            continue
+        if not normalized.has_ip_host:
+            tranco_domains.append(normalized.registered_domain)
+    tranco_frame = (
+        pd.DataFrame({"domain": tranco_domains, "y": 0, "source": "tranco"})
+        .drop_duplicates("domain")
+    )
+    known = set(phiusiil["domain"]) | set(conflicting)
+    overlap = tranco_frame["domain"].isin(known)
+    tranco_frame = tranco_frame[~overlap]
+
+    data = pd.concat([phiusiil, tranco_frame], ignore_index=True)
+    audit = {
+        "phiusiil_domains_conflicting_removed": int(len(conflicting)),
+        "phiusiil_domains": int(len(phiusiil)),
+        "phiusiil_domain_counts": _count_labels(phiusiil["y"]),
+        "tranco_list_size_used": int(len(tranco)),
+        "tranco_invalid_removed": invalid_tranco,
+        "tranco_already_in_phiusiil_removed": int(overlap.sum()),
+        "tranco_domains_added": int(len(tranco_frame)),
+        "final_domains": int(len(data)),
+        "final_counts": _count_labels(data["y"]),
+    }
+    return DomainDataset(
+        domains=data["domain"].rename("domain"),
+        y=data["y"].astype("int8").rename(INTERNAL_TARGET_COLUMN),
+        source=data["source"].rename("source"),
+        audit=audit,
+    )

@@ -4,7 +4,7 @@ import pandas as pd
 from sklearn.model_selection import StratifiedGroupKFold
 
 from src.features import FEATURE_NAMES
-from src.preprocess import prepare_dataset, split_dataset
+from src.preprocess import prepare_dataset, prepare_domains, split_dataset
 
 
 def grouped_fixture() -> pd.DataFrame:
@@ -54,3 +54,14 @@ def test_every_cv_fold_keeps_domains_and_urls_separate() -> None:
         validation_urls = set(prepared.canonical_urls.iloc[validation_index])
         assert train_groups.isdisjoint(validation_groups)
         assert train_urls.isdisjoint(validation_urls)
+
+
+def test_prepare_domains_collapses_urls_and_skips_known_tranco_domains() -> None:
+    prepared = prepare_dataset(grouped_fixture())
+    tranco = pd.Series(["group-0.example", "www.popular.com", "popular.com"])
+    domains = prepare_domains(prepared, tranco)
+    assert domains.domains.is_unique
+    assert "conflict.example" not in set(domains.domains)
+    tranco_rows = domains.domains[domains.source == "tranco"].tolist()
+    assert tranco_rows == ["popular.com"]
+    assert domains.y[domains.source == "tranco"].eq(0).all()

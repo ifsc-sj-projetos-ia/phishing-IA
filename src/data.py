@@ -9,6 +9,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from urllib.request import urlopen
+
 import pandas as pd
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -20,6 +22,10 @@ EXPECTED_COLUMNS = [URL_COLUMN, TARGET_COLUMN]
 EXPECTED_ROWS = 235_795
 EXPECTED_ORIGINAL_COUNTS = {0: 100_945, 1: 134_850}
 ORIGINAL_TO_INTERNAL_LABEL = {0: 1, 1: 0}
+# Versão fixa da lista Tranco: garante que o treino seja reproduzível.
+TRANCO_LIST_ID = "JZYLY"
+TRANCO_URL = f"https://tranco-list.eu/download/{TRANCO_LIST_ID}/1000000"
+TRANCO_PATH = PROJECT_ROOT / "data" / "raw" / f"tranco_{TRANCO_LIST_ID}.csv"
 
 
 class DatasetValidationError(ValueError):
@@ -144,6 +150,30 @@ def load_dataset(path: Path = RAW_DATA_PATH) -> pd.DataFrame:
     return data
 
 
+def download_tranco(*, force: bool = False) -> Path:
+    """Baixa a lista Tranco fixa (ranking, domínio) usada como exemplos legítimos."""
+    if TRANCO_PATH.is_file() and not force:
+        return TRANCO_PATH
+    TRANCO_PATH.parent.mkdir(parents=True, exist_ok=True)
+    temporary = TRANCO_PATH.with_suffix(".csv.tmp")
+    with urlopen(TRANCO_URL, timeout=120) as response:
+        temporary.write_bytes(response.read())
+    temporary.replace(TRANCO_PATH)
+    return TRANCO_PATH
+
+
+def load_tranco(top: int, path: Path = TRANCO_PATH) -> pd.Series:
+    """Retorna os ``top`` domínios mais populares, na ordem do ranking."""
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"Lista Tranco não encontrada em {path}. Execute `python -m src.data`."
+        )
+    data = pd.read_csv(path, header=None, names=["rank", "domain"], nrows=top)
+    if data["domain"].isna().any() or not data["rank"].is_monotonic_increasing:
+        raise DatasetValidationError("A lista Tranco está corrompida.")
+    return data["domain"].astype(str)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Obtém URL e label do dataset UCI 967.")
     parser.add_argument("--force", action="store_true", help="baixa novamente a base")
@@ -154,6 +184,7 @@ def main() -> None:
     print(f"Dataset UCI 967 validado: {len(data)} registros; colunas URL e label.")
     print(f"Contagens originais: {metadata['original_target_counts']}")
     print(f"SHA-256 da cópia usada: {metadata['sha256']}")
+    print(f"Lista Tranco {TRANCO_LIST_ID}: {download_tranco(force=args.force)}")
 
 
 if __name__ == "__main__":
