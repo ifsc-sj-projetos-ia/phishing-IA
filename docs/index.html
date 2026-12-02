@@ -118,9 +118,9 @@
 
   /* ---------- o lago (a ferramenta) ---------- */
   .lake { background: var(--surface); padding-block: clamp(72px, 10vw, 140px); }
-  .lake-head { grid-column: 1 / span 5; align-self: start; }
+  .lake-head { grid-column: 1 / span 5; align-self: start; min-width: 0; }
   .lake-head p { margin-top: 24px; max-width: 44ch; }
-  .cast-form { margin-top: 32px; display: grid; gap: 12px; }
+  .cast-form { margin-top: 32px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .cast-form label { font-weight: 600; }
   .cast-row { display: flex; gap: 8px; }
   .cast-row input {
@@ -134,6 +134,7 @@
   .examples button {
     font: 400 var(--step-small)/1 var(--text); color: var(--ink); cursor: pointer;
     background: var(--surface-2); border: 0; padding: 10px 12px; border-radius: 0;
+    min-height: 40px; overflow-wrap: anywhere; text-align: left;
     transition: transform 140ms var(--ease-out), background-color 160ms ease, color 160ms ease;
   }
   .examples button:active { transform: scale(0.97); }
