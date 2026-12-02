@@ -32,6 +32,7 @@ const LAND_X = 560;
 const depthOf = (score) => 210 + score * 180; // 0% a 100% de profundidade; 60% cai na linha pontilhada
 const scene = {
   angle: 0, bobber: [0, 0], hook: [0, 0], sag: 18,
+  fish: { on: 0, swim: 0, tilt: 0 }, fishEl: $("fish"),
   rod: $("rod"), bobberEl: $("bobber"), hookEl: $("hook"),
   air: $("line-air"), water: $("line-water"), ripple: $("ripple"),
   marker: $("marker"), markerTick: $("marker-tick"), markerText: $("marker-text"),
@@ -52,6 +53,10 @@ function draw() {
   scene.rod.setAttribute("transform", `rotate(${scene.angle} ${PIVOT[0]} ${PIVOT[1]})`);
   scene.bobberEl.setAttribute("transform", `translate(${bx} ${by})`);
   scene.hookEl.setAttribute("transform", `translate(${hx} ${hy})`);
+  // A boca do peixe fica na ponta do anzol (-12, 6 no desenho do anzol).
+  const { on, swim, tilt } = scene.fish;
+  scene.fishEl.setAttribute("transform", `translate(${hx - 12} ${hy + 6}) rotate(${tilt}) translate(${swim} 0)`);
+  scene.fishEl.setAttribute("opacity", on);
   const mx = (tx + bx) / 2;
   const my = (ty + by - 26) / 2 + scene.sag;
   scene.air.setAttribute("d", `M${tx} ${ty} Q${mx} ${my} ${bx} ${by - 26}`);
@@ -61,6 +66,7 @@ function draw() {
 function rest() {
   scene.angle = 0;
   scene.sag = 18;
+  scene.fish = { on: 0, swim: 0, tilt: 0 };
   scene.bobber = hangingBobber(0);
   scene.hook = [scene.bobber[0] + 6, scene.bobber[1] + 30];
   draw();
@@ -96,6 +102,7 @@ function showMarker(score) {
 async function castSequence(output) {
   run += 1;
   scene.marker.classList.remove("on");
+  scene.fish = { on: 0, swim: 0, tilt: 0 };
   const depth = output.known ? WATER + 18 : depthOf(output.score);
   const bite = output.phishing;
   const finalBobber = [LAND_X, WATER];
@@ -103,6 +110,7 @@ async function castSequence(output) {
 
   if (reduceMotion.matches) {
     scene.angle = 6; scene.sag = 40; scene.bobber = bite ? [LAND_X, WATER + 12] : finalBobber; scene.hook = finalHook;
+    if (bite) scene.fish = { on: 1, swim: 0, tilt: 0 };
     draw();
     if (!output.known) showMarker(output.score);
     return true;
@@ -143,10 +151,14 @@ async function castSequence(output) {
   }))) return false;
   if (!output.known) showMarker(output.score);
 
-  // 5. passou do limiar: a boia mergulha duas vezes
+  // 5. passou do limiar: um peixe vem da esquerda, morde, e a boia mergulha duas vezes
   if (bite) {
+    if (!(await tween(380, easeOut, (t) => {
+      scene.fish = { on: Math.min(1, t * 2), swim: lerp(-90, 0, t), tilt: 0 };
+    }))) return false;
     if (!(await tween(700, (p) => p, (_, p) => {
       scene.bobber = [LAND_X, WATER + Math.abs(Math.sin(p * Math.PI * 2)) * 16];
+      scene.fish.tilt = Math.sin(p * Math.PI * 6) * 14 * (1 - p * 0.5);
     }))) return false;
   }
   if (!(await wait(450))) return false;
@@ -160,6 +172,8 @@ async function castSequence(output) {
     scene.bobber = [lerp(back[0], target[0], t), lerp(back[1], target[1], t) - 60 * Math.sin(t * Math.PI)];
     scene.hook = [lerp(hookBack[0], target[0] + 6, t), lerp(hookBack[1], target[1] + 30, t)];
     scene.sag = lerp(46, 18, t);
+    // fisgado, o peixe sai da água pendurado pela boca e balança até parar
+    if (bite) scene.fish.tilt = lerp(0, -90, t) + Math.sin(t * Math.PI * 3) * 18 * (1 - t);
   });
 }
 
