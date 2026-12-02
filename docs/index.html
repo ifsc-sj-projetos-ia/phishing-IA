@@ -76,6 +76,10 @@
   @media (hover: hover) and (pointer: fine) { .nav ul a:hover { color: var(--accent); } }
   .nav .btn { padding: 12px 18px; }
   @media (max-width: 860px) { .nav ul { display: none; } }
+  @media (max-width: 400px) {
+    .wordmark, .nav .btn { white-space: nowrap; }
+    .nav .btn { padding: 10px 12px; font-size: 0.9375rem; }
+  }
 
   /* ---------- herói ---------- */
   .hero {
