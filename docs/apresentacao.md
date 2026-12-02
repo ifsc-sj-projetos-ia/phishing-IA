@@ -47,19 +47,22 @@ detector de clube de pesca: a mosca de pesca de 1850 no topo é a metáfora
 
 **Como ler a cena:** ao clicar em "Lançar", a vara arremessa, a boia cai no lago
 e o anzol afunda até a profundidade do score. A linha pontilhada a 60% é o
-limiar: se o anzol passar dela, a boia mergulha ("fisgou"). Depois a linha é
-recolhida e o resultado aparece embaixo.
+limiar: se o anzol passar dela, um peixe vem nadando, morde o anzol e a boia
+mergulha ("fisgou"). Ao recolher a linha, o peixe sai da água pendurado na vara
+e o resultado aparece embaixo. Se o domínio for legítimo, o anzol volta vazio.
 
 | # | Entrada (botões de exemplo) | Resultado esperado | O que falar |
 | - | --- | --- | --- |
-| 1 | `caixa-fgts-saque.online` | Fisgou: possível phishing (≈97%) | Mostrar o anzol afundando e os pedaços em laranja |
+| 1 | `caixa-fgts-saque.online` | Fisgou: possível phishing (≈97%) | Mostrar o anzol afundando, o peixe mordendo e os pedaços em laranja |
 | 2 | `appleid-verify-login.com` | Fisgou (≈99%) | Marca + "verify/login" |
 | 3 | `https://www.wikipedia.org/wiki/Phishing` | Águas conhecidas | Caminho ignorado; lista de reputação Tranco |
-| 4 | `ifsc.edu.br` | Água limpa: provavelmente legítimo (≈11%) | O anzol para acima da linha; `.edu` puxa para legítimo |
+| 4 | `ifsc.edu.br` | Água limpa: provavelmente legítimo (≈11%) | O anzol para acima da linha e volta sem peixe; `.edu` puxa para legítimo |
 | 5 | `paypal.com.secure-login.xyz` | Fisgou; domínio `secure-login.xyz` | Truque clássico: a marca está no subdomínio |
 | 6 | `ftp://exemplo.com` (digitar) | A linha enroscou (URL inválida) | Validação de entrada; a vara só treme |
 
 - Rolar a página e mostrar "A caixa de iscas" (pesos reais do modelo) e "O lago estava viciado" (0,83 → 0,75 → 0,55): é o resumo visual da seção 4.
+- No fim da página, "Onde o anzol não alcança" reúne as limitações em seis cards, cada um com a resposta curta em destaque (amarelo quando tranquiliza, laranja quando é um limite). Dá para usar esses cards ao vivo no lugar do slide 8.
+- Se sobrar tempo, abrir a página no celular: ela foi ajustada para telas a partir de 320px.
 - Reforçar: nada sai do navegador, porque a página carrega o modelo (`model.json`) e calcula localmente.
 - Opcional, se houver tempo: abrir o notebook no Colab e mostrar a tabela de comparação.
 - **Plano B, sem internet:** rodar `python -m http.server -d docs 8000` antes da aula e ter screenshots prontos. As fontes vêm do Google Fonts; sem internet, a página usa uma fonte do sistema.
@@ -82,7 +85,7 @@ recolhida e o resultado aparece embaixo.
 2. Um número menor e honesto vale mais que um número maior e enganoso.
 3. Sistemas reais combinam modelo e reputação, e fizemos o mesmo.
 
-**Slide 8, ética e limitações**
+**Slide 8, ética e limitações** (o mesmo conteúdo dos cards "Onde o anzol não alcança" da página)
 - Viés: legítimos vêm de rankings de popularidade, então sites pequenos e novos são acusados injustamente.
 - Golpes em plataformas legítimas (Google Sites, Firebase) não são vistos.
 - Privacidade: o processamento é local e o caminho/query, onde ficam os tokens, é descartado.
@@ -113,7 +116,7 @@ recolhida e o resultado aparece embaixo.
   precaução.
 
 ## Checklist antes da aula
-- [ ] GitHub Pages publicado e testado no celular
+- [ ] GitHub Pages publicado e testado no celular (se aparecer a versão antiga, Ctrl+Shift+R: o GitHub Pages guarda os arquivos por até 10 min)
 - [ ] Notebook executado no Colab pelo menos uma vez
 - [ ] Servidor local + screenshots como plano B
 - [ ] Ensaio cronometrado (meta: 13 min)
