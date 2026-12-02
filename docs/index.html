@@ -153,6 +153,7 @@
   .scene .threshold { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 8 8; }
   .scene text { font-family: var(--text); fill: var(--muted); font-size: 20px; }
   .scene .label-accent { fill: var(--accent); font-weight: 600; }
+  @media (max-width: 640px) { .scene text { font-size: 30px; } }
   .scene .rod { stroke: #d9dde2; stroke-linecap: round; }
   .scene .line { fill: none; stroke: #e9edf3; stroke-width: 1.5; opacity: 0.8; }
   .scene .ripple { fill: none; stroke: #9fc3cf; stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; }
@@ -198,7 +199,7 @@
   @media (max-width: 860px) {
     .how-head, .how-figure { grid-column: 1 / -1; }
     .how-figure { margin-top: 32px; }
-    .flow-text { grid-template-columns: 1fr; row-gap: 96px; }
+    .flow-text { grid-template-columns: 1fr; row-gap: 56px; }
   }
 
   /* ---------- caixa de iscas ---------- */
@@ -233,7 +234,7 @@
   /* ---------- o lago viciado ---------- */
   .rigged { padding-block: clamp(120px, 14vw, 220px) 0; }
   .tiles { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 8px; align-items: start; }
-  .tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 28px; }
+  .tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; padding: 28px; }
   .tile .figure { font: 800 clamp(4.5rem, 2.6rem + 6vw, 7.5rem)/0.85 var(--display); }
   .tile p { max-width: 30ch; }
   .tile.big { grid-column: 1 / span 6; grid-row: 1 / span 2; min-height: 70vh; background: var(--accent); color: var(--accent-ink); }
@@ -248,7 +249,7 @@
   .pair figure { margin: 0; }
   @media (max-width: 860px) {
     .tile.big, .tile.mid, .tile.low, .rigged-head { grid-column: 1 / -1; grid-row: auto; margin-top: 8px; min-height: 0; }
-    .rigged-head { padding: 0 0 24px; }
+    .rigged-head { padding: 40px 0 24px; }
     .tile.big { min-height: 56vw; }
     .tile .figure { font-size: 18vw; }
     .pair { grid-template-columns: 1fr; }
