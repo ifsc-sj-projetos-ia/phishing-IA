@@ -1,4 +1,7 @@
-model,cv_f1_mean,cv_f1_std,fit_seconds_mean,total_search_seconds,parameters
-Floresta aleatória,0.7925181320091533,0.030472712908773934,9.97402556737264,51.77505666700017,"{""max_depth"": null, ""min_samples_leaf"": 3, ""n_estimators"": 120}"
-Árvore de decisão,0.7885658750166703,0.024481632733276935,0.20390979448954263,15.70329180600038,"{""max_depth"": null, ""min_samples_leaf"": 5}"
-Dummy (prior),0.0,0.0,0.015981435775756836,14.950253793000229,"{""strategy"": ""prior""}"
+experiment,model,cv_f1_mean,cv_f1_std,search_seconds,parameters
+URL completa,URL · Dummy,0.0,0.0,12.9,"{""strategy"": ""prior""}"
+URL completa,URL · Árvore de decisão,0.7885658750166703,0.024481632733276935,13.8,"{""max_depth"": null, ""min_samples_leaf"": 5}"
+URL completa,URL · Floresta aleatória,0.7925181320091533,0.030472712908773934,33.4,"{""max_depth"": null, ""min_samples_leaf"": 3}"
+Domínio,Domínio · Dummy,0.0,0.0,0.3,"{""strategy"": ""prior""}"
+Domínio,Domínio · Floresta (18 sinais),0.16450086365116834,0.0063076279542443455,14.4,"{""max_depth"": null}"
+Domínio,Domínio · N-gramas + Regressão logística,0.5304618724265789,0.0013187289584149398,21.5,"{""C"": 1.0}"

@@ -38,12 +38,14 @@ def positive_class_scores(model: Any, X: pd.DataFrame) -> pd.Series:
     return pd.Series(probabilities[:, classes.index(1)], index=X.index, name="phishing_score")
 
 
-def evaluate_classifier(model: Any, X_test: pd.DataFrame, y_test: pd.Series) -> dict[str, Any]:
+def evaluate_classifier(
+    model: Any, X_test: pd.DataFrame, y_test: pd.Series, threshold: float = 0.5
+) -> dict[str, Any]:
     """Calcula métricas finais e tempos de inferência no teste reservado."""
     started = time.perf_counter()
-    predictions = model.predict(X_test)
-    elapsed = time.perf_counter() - started
     scores = positive_class_scores(model, X_test)
+    elapsed = time.perf_counter() - started
+    predictions = (scores >= threshold).astype(int)
     matrix = confusion_matrix(y_test, predictions, labels=[0, 1])
     true_negative, false_positive, false_negative, true_positive = matrix.ravel()
     return {
@@ -58,6 +60,7 @@ def evaluate_classifier(model: Any, X_test: pd.DataFrame, y_test: pd.Series) -> 
         "true_positives": int(true_positive),
         "inference_seconds": elapsed,
         "inference_ms_per_row": elapsed * 1_000 / len(X_test),
+        "threshold": threshold,
     }
 
 
@@ -88,7 +91,7 @@ def save_model_comparison(comparison: pd.DataFrame) -> Path:
         color=sns.color_palette("Blues", n_colors=len(ordered)), capsize=4,
     )
     axis.set(
-        title="F1 de phishing na validação cruzada agrupada",
+        title="F1 de phishing na validação cruzada (3 dobras, só treino)",
         xlabel="F1 médio (barras: desvio-padrão)",
         ylabel="Modelo",
         xlim=(0, 1),
@@ -100,11 +103,13 @@ def save_model_comparison(comparison: pd.DataFrame) -> Path:
     return path
 
 
-def save_final_plots(model: Any, X_test: pd.DataFrame, y_test: pd.Series) -> list[Path]:
+def save_final_plots(
+    model: Any, X_test: pd.DataFrame, y_test: pd.Series, threshold: float = 0.5
+) -> list[Path]:
     """Salva matriz de confusão e curvas ROC/precisão-recall do teste."""
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
-    predictions = model.predict(X_test)
     scores = positive_class_scores(model, X_test)
+    predictions = (scores >= threshold).astype(int)
     matrix = confusion_matrix(y_test, predictions, labels=[0, 1])
 
     figure, axis = plt.subplots(figsize=(5.5, 4.5))
@@ -133,3 +138,24 @@ def save_final_plots(model: Any, X_test: pd.DataFrame, y_test: pd.Series) -> lis
     figure.savefig(curves_path, dpi=160)
     plt.close(figure)
     return [confusion_path, curves_path]
+
+
+def save_shortcut_figure(formatting: dict[str, dict[str, int]]) -> Path:
+    """Mostra, por classe, a fração de URLs com www., caminho e query."""
+    FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for original_label, name in (("1", "Legítimo"), ("0", "Phishing")):
+        counts = formatting[original_label]
+        total = counts["with_scheme"] + counts["without_scheme"]
+        for key, label in (("with_www", "começa com www."), ("with_path", "tem caminho"),
+                           ("with_query", "tem query")):
+            rows.append({"Classe": name, "Formato": label, "Fração": counts[key] / total})
+    figure, axis = plt.subplots(figsize=(7, 4))
+    sns.barplot(pd.DataFrame(rows), x="Formato", y="Fração", hue="Classe",
+                palette="Set2", ax=axis)
+    axis.set(title="Atalho de formatação na base PhiUSIIL", xlabel="", ylim=(0, 1.05))
+    figure.tight_layout()
+    path = FIGURES_DIR / "shortcut_formatting.png"
+    figure.savefig(path, dpi=160)
+    plt.close(figure)
+    return path

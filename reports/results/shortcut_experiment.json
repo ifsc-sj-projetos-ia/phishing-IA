@@ -1,0 +1,23 @@
+{
+  "url_model": {
+    "accuracy": 0.8707324377513477,
+    "precision_phishing": 0.9301551410087306,
+    "recall_phishing": 0.7502026342451874,
+    "f1_phishing": 0.830543170410252,
+    "roc_auc": 0.9040251169903654,
+    "true_negatives": 25896,
+    "false_positives": 1112,
+    "false_negatives": 4931,
+    "true_positives": 14809,
+    "inference_seconds": 0.2843588309997358,
+    "inference_ms_per_row": 0.006082802066392911,
+    "threshold": 0.5,
+    "model": "URL · Floresta aleatória"
+  },
+  "www_rule": {
+    "rule": "phishing se o host não começa com www.",
+    "precision_phishing": 1.0,
+    "recall_phishing": 0.6028875379939209,
+    "f1_phishing": 0.7522518251635536
+  }
+}

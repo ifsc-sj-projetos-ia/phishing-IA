@@ -41,13 +41,15 @@
       "with_scheme": 100945,
       "without_scheme": 0,
       "with_path": 27456,
-      "with_query": 6079
+      "with_query": 6079,
+      "with_www": 41744
     },
     "1": {
       "with_scheme": 134850,
       "without_scheme": 0,
       "with_path": 0,
-      "with_query": 0
+      "with_query": 0,
+      "with_www": 134850
     }
   },
   "label_mapping": {
@@ -61,15 +63,23 @@
   "holdout": {
     "train_rows": 186108,
     "test_rows": 46748,
-    "train_class_counts": {
-      "0": 107799,
-      "1": 78309
+    "shared_registered_domains": 0
+  },
+  "domain_dataset": {
+    "phiusiil_domains_conflicting_removed": 77,
+    "phiusiil_domains": 175389,
+    "phiusiil_domain_counts": {
+      "0": 131996,
+      "1": 43393
     },
-    "test_class_counts": {
-      "0": 27008,
-      "1": 19740
-    },
-    "shared_registered_domains": 0,
-    "shared_canonical_urls": 0
+    "tranco_list_size_used": 50000,
+    "tranco_invalid_removed": 1,
+    "tranco_already_in_phiusiil_removed": 7405,
+    "tranco_domains_added": 42594,
+    "final_domains": 217983,
+    "final_counts": {
+      "0": 174590,
+      "1": 43393
+    }
   }
 }
