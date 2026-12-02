@@ -60,7 +60,8 @@ e o resultado aparece embaixo. Se o domínio for legítimo, o anzol volta vazio.
 | 5 | `paypal.com.secure-login.xyz` | Fisgou; domínio `secure-login.xyz` | Truque clássico: a marca está no subdomínio |
 | 6 | `ftp://exemplo.com` (digitar) | A linha enroscou (URL inválida) | Validação de entrada; a vara só treme |
 
-- Rolar a página e mostrar "A caixa de iscas" (pesos reais do modelo) e "O lago estava viciado" (0,83 → 0,75 → 0,55): é o resumo visual da seção 4.
+- Rolar a página e mostrar "A caixa de iscas" (pesos reais do modelo).
+- A página fala só do modelo publicado: a história do atalho do `www.` e do F1 0,83 fica nos slides 4 e 6, não no site.
 - No fim da página, "Onde o anzol não alcança" reúne as limitações em seis cards, cada um com a resposta curta em destaque (amarelo quando tranquiliza, laranja quando é um limite). Dá para usar esses cards ao vivo no lugar do slide 8.
 - Se sobrar tempo, abrir a página no celular: ela foi ajustada para telas a partir de 320px.
 - Reforçar: nada sai do navegador, porque a página carrega o modelo (`model.json`) e calcula localmente.
