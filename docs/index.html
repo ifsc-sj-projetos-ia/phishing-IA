@@ -245,7 +245,6 @@
   /* ---------- perguntas ---------- */
   .faq { margin-top: clamp(120px, 14vw, 220px); }
   .band { padding: 56px var(--margin); }
-  .band:nth-child(odd) { background: var(--surface); }
   .band.intro {
     background: var(--accent); color: var(--accent-ink); min-height: 48svh;
     display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; align-items: end;
@@ -253,12 +252,20 @@
   .band.intro h2 { grid-column: 1 / span 7; font-size: clamp(4.5rem, 2.6rem + 6vw, 7.5rem); line-height: 1; } /* til do Ã não invade a linha de cima */
   .band.intro figure { grid-column: 9 / span 4; margin: 0; align-self: stretch; }
   .band.intro img { width: 100%; height: 100%; max-height: 380px; object-fit: cover; }
-  .band .q { grid-column: 1 / span 5; font: 600 var(--step-lead)/1.25 var(--text); text-transform: none; }
-  .band .a { grid-column: 7 / span 6; max-width: 60ch; }
+  .answers {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+    padding: 8px var(--margin) 0; margin: 0; list-style: none;
+  }
+  .answer { background: var(--surface); padding: 28px; display: grid; gap: 14px; align-content: start; }
+  .answer h3 { font: 600 var(--step-body)/1.35 var(--text); text-transform: none; color: var(--muted); }
+  .answer .verdict { font: 800 clamp(2.25rem, 1.6rem + 1.8vw, 3.25rem)/1.05 var(--display); text-transform: uppercase; color: var(--accent); text-wrap: balance; }
+  .answer .verdict.limit { color: var(--float); }
+  .answer p:last-child { max-width: 46ch; }
+  @media (max-width: 1100px) and (min-width: 861px) { .answers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 860px) {
     .band { padding: 32px 20px; }
-    .band .q, .band .a, .band.intro h2, .band.intro figure { grid-column: 1 / -1; }
-    .band .a { margin-top: 12px; }
+    .band.intro h2, .band.intro figure { grid-column: 1 / -1; }
+    .answers { grid-template-columns: 1fr; }
     .band.intro { min-height: 30svh; row-gap: 24px; }
     .band.intro h2 { font-size: 15vw; }
   }
@@ -289,6 +296,8 @@
   .js .reveal.in > *:nth-child(2) { transition-delay: 80ms; }
   .js .reveal.in > *:nth-child(3) { transition-delay: 160ms; }
   .js .reveal.in > *:nth-child(4) { transition-delay: 240ms; }
+  .js .reveal.in > *:nth-child(5) { transition-delay: 320ms; }
+  .js .reveal.in > *:nth-child(6) { transition-delay: 400ms; }
   .js .hero h1 .line > span { transform: translateY(105%); }
   .js .hero.ready h1 .line > span { transform: none; transition: transform 900ms var(--ease-out); }
   .js .hero.ready h1 .line:nth-child(2) > span { transition-delay: 110ms; }
@@ -510,30 +519,38 @@
         <img src="assets/boia.jpg" width="1600" height="1200" loading="lazy" alt="Boia de pesca branca e vermelha deitada sobre uma pedra">
       </figure>
     </div>
-    <div class="band grid reveal">
-      <h3 class="q">O que acontece com o link que eu colo?</h3>
-      <p class="a">Nada sai do seu computador. A página baixa o modelo uma vez e calcula tudo localmente. O link não é aberto, e o caminho e os parâmetros, onde costumam estar tokens e dados pessoais, são descartados antes da análise.</p>
-    </div>
-    <div class="band grid reveal">
-      <h3 class="q">Por que confiar num F1 de 0,55?</h3>
-      <p class="a">Porque é o número honesto. O 0,83 do primeiro modelo media o atalho do <strong>www</strong>. Olhando só o domínio, o modelo acerta 57% dos alertas que dá e encontra 53% dos golpes do teste. Serve para desconfiar, não para decidir sozinho.</p>
-    </div>
-    <div class="band grid reveal">
-      <h3 class="q">Por que um site famoso pode ser acusado?</h3>
-      <p class="a">Pelo texto, <strong>instagram.com</strong> e <strong>gmail.com</strong> se parecem com nomes curtos e inventados. Por isso a página consulta antes a lista Tranco dos 10 mil domínios mais acessados. Mesmo assim, 17% dos domínios populares fora dessa lista ainda recebem alerta indevido.</p>
-    </div>
-    <div class="band grid reveal">
-      <h3 class="q">É justo com sites pequenos?</h3>
-      <p class="a">Nem sempre. Os exemplos legítimos vieram de rankings de popularidade, então o modelo tende a desconfiar de sites novos, pequenos ou de países pouco representados. Um comércio local pode ser acusado sem motivo.</p>
-    </div>
-    <div class="band grid reveal">
-      <h3 class="q">E um golpe hospedado num site legítimo?</h3>
-      <p class="a">Passa despercebido. O modelo só lê o domínio: uma página falsa no Google Sites ou num site invadido herda a reputação do domínio que a hospeda. A base também é histórica, e os golpes mudam.</p>
-    </div>
-    <div class="band grid reveal">
-      <h3 class="q">Posso usar para bloquear links?</h3>
-      <p class="a">Não. É uma triagem educacional, feita para um projeto de Ciência de Dados. Na dúvida, não clique: digite o endereço do banco ou da loja você mesmo, ou confirme por outro canal.</p>
-    </div>
+    <ul class="answers reveal">
+      <li class="answer">
+        <h3>O que acontece com o link que eu colo?</h3>
+        <p class="verdict">Nada sai do seu computador.</p>
+        <p>A página baixa o modelo uma vez e calcula tudo localmente. O link não é aberto, e o caminho e os parâmetros, onde costumam estar tokens e dados pessoais, são descartados antes da análise.</p>
+      </li>
+      <li class="answer">
+        <h3>Por que confiar num F1 de 0,55?</h3>
+        <p class="verdict">Porque é o número honesto.</p>
+        <p>O 0,83 do primeiro modelo media o atalho do <strong>www</strong>. Olhando só o domínio, o modelo acerta 57% dos alertas que dá e encontra 53% dos golpes do teste. Serve para desconfiar, não para decidir sozinho.</p>
+      </li>
+      <li class="answer">
+        <h3>Por que um site famoso pode ser acusado?</h3>
+        <p class="verdict limit">O modelo só lê as letras.</p>
+        <p>Pelo texto, <strong>instagram.com</strong> e <strong>gmail.com</strong> se parecem com nomes curtos e inventados. Por isso a página consulta antes a lista Tranco dos 10 mil domínios mais acessados. Mesmo assim, 17% dos domínios populares fora dessa lista ainda recebem alerta indevido.</p>
+      </li>
+      <li class="answer">
+        <h3>É justo com sites pequenos?</h3>
+        <p class="verdict limit">Nem sempre.</p>
+        <p>Os exemplos legítimos vieram de rankings de popularidade, então o modelo tende a desconfiar de sites novos, pequenos ou de países pouco representados. Um comércio local pode ser acusado sem motivo.</p>
+      </li>
+      <li class="answer">
+        <h3>E um golpe hospedado num site legítimo?</h3>
+        <p class="verdict limit">Passa despercebido.</p>
+        <p>O modelo só lê o domínio: uma página falsa no Google Sites ou num site invadido herda a reputação do domínio que a hospeda. A base também é histórica, e os golpes mudam.</p>
+      </li>
+      <li class="answer">
+        <h3>Posso usar para bloquear links?</h3>
+        <p class="verdict limit">Não.</p>
+        <p>É uma triagem educacional, feita para um projeto de Ciência de Dados. Na dúvida, não clique: digite o endereço do banco ou da loja você mesmo, ou confirme por outro canal.</p>
+      </li>
+    </ul>
   </section>
 </main>
 </div>
