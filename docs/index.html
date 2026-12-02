@@ -3,196 +3,569 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Detector de Phishing por Domínio</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
-<meta name="description" content="Triagem educacional de domínios suspeitos com aprendizado de máquina, executada no navegador.">
+<title>Não Morda a Isca — Detector de Phishing</title>
+<meta name="description" content="Cole um link suspeito: um modelo de aprendizado de máquina avalia o domínio no seu navegador e diz se ele tem cara de golpe.">
+<meta name="theme-color" content="#1c2025">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M18 3v15a6 6 0 1 1-12 0' fill='none' stroke='%23dae436' stroke-width='3.5' stroke-linecap='round'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders:wght@800&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #f6f7f9; --surface: #ffffff; --text: #16181d; --muted: #5b6270;
-    --border: #dfe2e8; --accent: #2457d6; --danger: #c22d2d; --danger-bg: #fdecec;
-    --ok: #18794e; --ok-bg: #e7f6ee; --info: #5b4bc4; --info-bg: #efedfb;
+    --bg: #1c2025;
+    --surface: #252a31;
+    --surface-2: #2e343c;
+    --ink: #f3f3f3;
+    --muted: #a9afb7;
+    --accent: #dae436;
+    --accent-ink: #1c2025;
+    --float: #ff5b3a;
+    --paper: #f3f3f3;
+    --paper-ink: #1c2025;
+    --margin: 24px;
+    --step-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
+    --step-body: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+    --step-lead: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
+    --step-head: clamp(2.75rem, 1.2rem + 5.4vw, 6rem);
+    --display: "Big Shoulders", "Arial Narrow", sans-serif;
+    --text: "Public Sans", system-ui, sans-serif;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #111317; --surface: #1a1d23; --text: #eceef2; --muted: #9aa1ae;
-      --border: #2c313a; --accent: #7aa2ff; --danger: #ff7b7b; --danger-bg: #3a1d1f;
-      --ok: #5fd39a; --ok-bg: #16301f; --info: #b1a6ff; --info-bg: #262144;
-    }
-  }
+  @media (max-width: 640px) { :root { --margin: 16px; } }
+
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   body {
-    margin: 0; background: var(--bg); color: var(--text);
-    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 400 var(--step-body)/1.5 var(--text);
+    -webkit-font-smoothing: antialiased;
   }
-  main { max-width: 760px; margin: 0 auto; padding: 40px 16px 64px; }
-  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.01em; }
-  h2 { font-size: 1.15rem; margin: 40px 0 12px; }
-  p { margin: 0 0 12px; }
-  .lead { color: var(--muted); max-width: 60ch; }
-  form { display: flex; gap: 8px; margin-top: 24px; }
-  input {
-    flex: 1; min-width: 0; padding: 12px 14px; font: inherit; color: var(--text);
-    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  img { display: block; max-width: 100%; height: auto; }
+  a { color: inherit; text-underline-offset: 3px; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  ::selection { background: var(--accent); color: var(--accent-ink); }
+  h1, h2, h3 {
+    font-family: var(--display); font-weight: 800; text-transform: uppercase;
+    letter-spacing: -0.005em; line-height: 0.88; margin: 0;
   }
-  input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  button {
-    font: inherit; font-weight: 600; padding: 12px 18px; border-radius: 8px; border: 0;
-    background: var(--accent); color: #fff; cursor: pointer;
+  h2 { font-size: var(--step-head); }
+  p { margin: 0; }
+  .wrap { padding-inline: var(--margin); }
+  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    font: 600 var(--step-body)/1 var(--text); text-decoration: none; cursor: pointer;
+    padding: 16px 22px; border: 0; border-radius: 0;
+    background: var(--accent); color: var(--accent-ink);
+    transition: transform 140ms var(--ease-out), background-color 160ms ease;
   }
-  button:disabled { opacity: .6; cursor: progress; }
-  .examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; align-items: center; }
-  .examples span { color: var(--muted); font-size: .9rem; margin-right: 4px; }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { cursor: progress; opacity: 0.7; }
+  @media (hover: hover) and (pointer: fine) { .btn:hover { background: #e8f05a; } }
+
+  /* ---------- navegação ---------- */
+  .nav {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 20px var(--margin);
+  }
+  .wordmark { font: 800 var(--step-lead)/1 var(--display); text-transform: uppercase; text-decoration: none; }
+  .nav ul { display: flex; gap: 28px; list-style: none; margin: 0; padding: 0; }
+  .nav ul a { text-decoration: none; font-weight: 600; }
+  @media (hover: hover) and (pointer: fine) { .nav ul a:hover { color: var(--accent); } }
+  .nav .btn { padding: 12px 18px; }
+  @media (max-width: 860px) { .nav ul { display: none; } }
+
+  /* ---------- herói ---------- */
+  .hero {
+    position: relative; min-height: 100svh; display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .hero h1 {
+    margin: 6vh auto 0; text-align: center; position: relative; z-index: 2;
+    font-size: clamp(5rem, 11.5vw, 12.5rem); line-height: 0.86; letter-spacing: -0.01em;
+  }
+  .hero h1 .line { display: block; overflow: hidden; padding: 0.14em 0 0.04em; margin-top: -0.14em; }
+  .hero h1 .line > span { display: block; }
+  .hero-figure {
+    position: relative; z-index: 1; width: min(34vw, 520px); aspect-ratio: 3 / 4;
+    margin: -1.6vw auto 0; overflow: hidden; flex: 0 0 auto;
+  }
+  .hero-figure img {
+    width: 100%; height: 100%; object-fit: cover; object-position: 72% 45%;
+    animation: drift 24s ease-in-out infinite alternate;
+  }
+  @keyframes drift { from { transform: scale(1.02) translate(0, 0); } to { transform: scale(1.1) translate(-2%, 1.5%); } }
+  .hero-side {
+    position: absolute; bottom: 32px; z-index: 3; width: min(300px, 24vw);
+    font-size: var(--step-body);
+  }
+  .hero-side.left { left: var(--margin); }
+  .hero-side.right { right: var(--margin); text-align: right; }
+  .hero-side strong { color: var(--accent); font-weight: 600; }
+  .hero-side .btn { margin-top: 16px; }
+  .hero-caption { font-size: var(--step-small); color: var(--muted); margin-top: 8px; }
+  @media (min-width: 861px) { .hero { height: 100svh; min-height: 640px; } }
+  @media (max-width: 860px) {
+    .hero { min-height: auto; }
+    .hero h1 { font-size: 21vw; margin-top: 6vh; }
+    .hero-figure { width: 68vw; margin-top: -2vw; }
+    .hero-side { position: static; width: auto; padding: 24px var(--margin) 0; text-align: left; }
+    .hero-side.right { text-align: left; padding-bottom: 8px; }
+  }
+
+  /* ---------- o lago (a ferramenta) ---------- */
+  .lake { background: var(--surface); padding-block: clamp(72px, 10vw, 140px); }
+  .lake-head { grid-column: 1 / span 5; align-self: start; }
+  .lake-head p { margin-top: 24px; max-width: 44ch; }
+  .cast-form { margin-top: 32px; display: grid; gap: 12px; }
+  .cast-form label { font-weight: 600; }
+  .cast-row { display: flex; gap: 8px; }
+  .cast-row input {
+    flex: 1; min-width: 0; padding: 16px; font: 400 var(--step-body)/1.2 var(--text);
+    color: var(--ink); background: var(--bg); border: 2px solid var(--surface-2); border-radius: 0;
+    transition: border-color 160ms ease;
+  }
+  .cast-row input:focus { border-color: var(--accent); outline: none; }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .examples p { width: 100%; max-width: none; margin-top: 0; color: var(--muted); font-size: var(--step-small); }
   .examples button {
-    background: var(--surface); color: var(--text); border: 1px solid var(--border);
-    font-weight: 500; font-size: .85rem; padding: 4px 10px; border-radius: 999px;
+    font: 400 var(--step-small)/1 var(--text); color: var(--ink); cursor: pointer;
+    background: var(--surface-2); border: 0; padding: 10px 12px; border-radius: 0;
+    transition: transform 140ms var(--ease-out), background-color 160ms ease, color 160ms ease;
   }
-  .card {
-    margin-top: 24px; padding: 20px; background: var(--surface);
-    border: 1px solid var(--border); border-radius: 12px;
+  .examples button:active { transform: scale(0.97); }
+  @media (hover: hover) and (pointer: fine) { .examples button:hover { background: var(--accent); color: var(--accent-ink); } }
+
+  .lake-stage { grid-column: 6 / span 7; }
+  .scene { width: 100%; height: auto; display: block; background: var(--bg); }
+  .scene .water { fill: #16303a; }
+  .scene .wave { fill: none; stroke: #2a4a56; stroke-width: 2; }
+  .scene .waves-move { animation: waves 7s linear infinite; }
+  @keyframes waves { to { transform: translateX(-80px); } }
+  .scene .threshold { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 8 8; }
+  .scene text { font-family: var(--text); fill: var(--muted); font-size: 20px; }
+  .scene .label-accent { fill: var(--accent); font-weight: 600; }
+  .scene .rod { stroke: #d9dde2; stroke-linecap: round; }
+  .scene .line { fill: none; stroke: #e9edf3; stroke-width: 1.5; opacity: 0.8; }
+  .scene .ripple { fill: none; stroke: #9fc3cf; stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; }
+  .scene .marker { opacity: 0; transition: opacity 240ms var(--ease-out); }
+  .scene .marker.on { opacity: 1; }
+
+  .result {
+    margin-top: 24px; padding: 28px; background: var(--bg); min-height: 180px;
+    display: grid; gap: 12px; align-content: start;
   }
-  .verdict { display: inline-block; font-weight: 700; padding: 4px 12px; border-radius: 999px; }
-  .verdict.phishing { color: var(--danger); background: var(--danger-bg); }
-  .verdict.legit { color: var(--ok); background: var(--ok-bg); }
-  .verdict.known { color: var(--info); background: var(--info-bg); }
-  .verdict.error { color: var(--danger); background: var(--danger-bg); }
-  .domain { margin-top: 12px; color: var(--muted); overflow-wrap: anywhere; }
-  .domain code { color: var(--text); font-size: 1rem; }
-  .meter { position: relative; height: 10px; margin: 18px 0 6px; border-radius: 999px;
-    background: linear-gradient(90deg, var(--ok-bg), var(--danger-bg)); }
-  .meter .fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--text); opacity: .75; }
-  .meter .mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--muted); }
-  .meter-labels { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); }
-  .grams { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .gram { font: .85rem ui-monospace, SFMono-Regular, Menlo, monospace; padding: 3px 8px;
-    border-radius: 6px; white-space: pre; }
-  .gram.up { color: var(--danger); background: var(--danger-bg); }
-  .gram.down { color: var(--ok); background: var(--ok-bg); }
-  .small { font-size: .9rem; color: var(--muted); }
-  #metrics-note { margin-top: 10px; }
-  dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin: 0; }
-  dl div { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
-  dt { font-size: .8rem; color: var(--muted); }
-  dd { margin: 2px 0 0; font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-  ul { padding-left: 20px; margin: 0; }
-  li { margin-bottom: 6px; }
-  a { color: var(--accent); }
-  footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border); }
-  @media (max-width: 480px) { form { flex-direction: column; } h1 { font-size: 1.6rem; } }
+  .result h3 { font-size: 3.5rem; }
+  .result[data-kind="phishing"] h3 { color: var(--float); }
+  .result[data-kind="legit"] h3 { color: var(--ink); }
+  .result[data-kind="known"] h3 { color: var(--accent); }
+  .result[data-kind="error"] h3 { color: var(--float); }
+  .result .domain code { font: 600 1.05em/1.3 var(--text); overflow-wrap: anywhere; }
+  .result .muted { color: var(--muted); font-size: var(--step-small); }
+  .grams { display: flex; flex-wrap: wrap; gap: 6px; }
+  .gram { font: 600 0.95rem/1 var(--text); white-space: pre; padding: 7px 10px; }
+  .gram.up { background: var(--float); color: var(--paper-ink); }
+  .gram.down { background: var(--surface-2); color: var(--ink); }
+  .result-enter { animation: result-in 260ms var(--ease-out) both; }
+  @keyframes result-in { from { opacity: 0; transform: translateY(16px); } }
+  @media (max-width: 960px) {
+    .result h3 { font-size: 2.25rem; }
+    .lake-head, .lake-stage { grid-column: 1 / -1; }
+    .lake-stage { margin-top: 40px; }
+  }
+
+  /* ---------- como funciona ---------- */
+  .how { padding-block: clamp(120px, 14vw, 220px) 0; }
+  .how-head { grid-column: 1 / span 5; }
+  .how-head p { margin-top: 24px; max-width: 46ch; }
+  .how-figure { grid-column: 7 / span 6; align-self: end; }
+  .how-figure img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: 50% 40%; }
+  .how-figure figcaption, .pair figcaption { font-size: var(--step-small); color: var(--muted); margin-top: 8px; }
+  .flow { grid-column: 1 / -1; margin-top: 64px; }
+  .flow svg { width: 100%; height: auto; display: block; }
+  .flow-text { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 32px; }
+  .flow-text h3 { font-size: 3.5rem; margin-bottom: 12px; }
+  .flow-text p { max-width: 36ch; }
+  .flow-text code { font-family: var(--text); font-weight: 600; }
+  @media (max-width: 860px) {
+    .how-head, .how-figure { grid-column: 1 / -1; }
+    .how-figure { margin-top: 32px; }
+    .flow-text { grid-template-columns: 1fr; row-gap: 96px; }
+  }
+
+  /* ---------- caixa de iscas ---------- */
+  .tackle { padding-block: clamp(120px, 14vw, 220px) 0; }
+  .tackle-head { grid-column: 1 / span 6; align-self: end; }
+  .tackle-head p { margin-top: 24px; max-width: 48ch; }
+  .tackle-figure { grid-column: 8 / span 5; }
+  .tackle-figure img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+  .lineup { width: 100%; border-collapse: collapse; margin-top: 72px; font-size: var(--step-lead); }
+  .lineup th, .lineup td { text-align: left; font-weight: 400; padding: 0; line-height: 1.5; vertical-align: baseline; }
+  .lineup td:first-child { width: 33%; font-weight: 600; white-space: pre; }
+  .lineup td:nth-child(2) { width: 52%; }
+  .lineup td:last-child { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .lineup tbody th {
+    color: var(--accent); padding: 72px 0 20px; position: sticky; top: 0; background: var(--bg);
+  }
+  .lineup tbody:first-of-type th { padding-top: 0; }
+  @media (max-width: 860px) {
+    .tackle-head, .tackle-figure { grid-column: 1 / -1; }
+    .tackle-figure { margin-top: 32px; }
+    .lineup { font-size: var(--step-lead); }
+    .lineup td:nth-child(2) { width: auto; font-size: 0.875rem; color: var(--muted); }
+  }
+
+  /* ---------- o lago viciado ---------- */
+  .rigged { padding-block: clamp(120px, 14vw, 220px) 0; }
+  .tiles { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 8px; align-items: start; }
+  .tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 28px; }
+  .tile .figure { font: 800 clamp(4.5rem, 2.6rem + 6vw, 7.5rem)/0.85 var(--display); }
+  .tile p { max-width: 30ch; }
+  .tile.big { grid-column: 1 / span 6; grid-row: 1 / span 2; min-height: 70vh; background: var(--accent); color: var(--accent-ink); }
+  .tile.mid { grid-column: 7 / span 3; grid-row: 2; min-height: 44vh; background: var(--paper); color: var(--paper-ink); margin-top: 14vh; }
+  .tile.low { grid-column: 10 / span 3; grid-row: 2; min-height: 34vh; background: var(--surface-2); margin-top: 26vh; }
+  .rigged-head { grid-column: 7 / span 6; grid-row: 1; padding: 0 0 32px 16px; align-self: end; }
+  .rigged-head h2 { font-size: var(--step-head); }
+  .rigged-head p { margin-top: 20px; max-width: 46ch; }
+  .tile-clip { clip-path: polygon(0 0, calc(100% - 44px) 0, 100% 44px, 100% 100%, 0 100%); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .pair img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+  .pair figure { margin: 0; }
+  @media (max-width: 860px) {
+    .tile.big, .tile.mid, .tile.low, .rigged-head { grid-column: 1 / -1; grid-row: auto; margin-top: 8px; min-height: 0; }
+    .rigged-head { padding: 0 0 24px; }
+    .tile.big { min-height: 56vw; }
+    .tile .figure { font-size: 18vw; }
+    .pair { grid-template-columns: 1fr; }
+  }
+
+  /* ---------- perguntas ---------- */
+  .faq { margin-top: clamp(120px, 14vw, 220px); }
+  .band { padding: 56px var(--margin); }
+  .band:nth-child(odd) { background: var(--surface); }
+  .band.intro {
+    background: var(--accent); color: var(--accent-ink); min-height: 48svh;
+    display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; align-items: end;
+  }
+  .band.intro h2 { grid-column: 1 / span 7; font-size: clamp(4.5rem, 2.6rem + 6vw, 7.5rem); }
+  .band.intro figure { grid-column: 9 / span 4; margin: 0; align-self: stretch; }
+  .band.intro img { width: 100%; height: 100%; max-height: 380px; object-fit: cover; }
+  .band .q { grid-column: 1 / span 5; font: 600 var(--step-lead)/1.25 var(--text); text-transform: none; }
+  .band .a { grid-column: 7 / span 6; max-width: 60ch; }
+  @media (max-width: 860px) {
+    .band { padding: 32px 20px; }
+    .band .q, .band .a, .band.intro h2, .band.intro figure { grid-column: 1 / -1; }
+    .band .a { margin-top: 12px; }
+    .band.intro { min-height: 30svh; row-gap: 24px; }
+    .band.intro h2 { font-size: 15vw; }
+  }
+
+  /* ---------- rodapé ---------- */
+  .footer-wrap { position: relative; }
+  .page { position: relative; z-index: 2; background: var(--bg); }
+  footer {
+    position: sticky; bottom: 0; z-index: 1; min-height: 100svh;
+    display: grid; grid-template-rows: auto 1fr auto; gap: 32px;
+    background: var(--paper); color: var(--paper-ink); padding: 40px var(--margin) 20px;
+  }
+  footer .cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+  footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  footer li:first-child { font-weight: 600; }
+  footer li { color: #4a5058; }
+  footer li:first-child, footer a { color: var(--paper-ink); }
+  footer .credits { font-size: var(--step-small); color: #4a5058; max-width: 110ch; }
+  footer .credits a { color: var(--paper-ink); }
+  footer .mark { width: 100%; height: auto; display: block; }
+  footer .mark text { font: 800 100px/1 var(--display); fill: var(--paper-ink); }
+  footer .legal { font-size: var(--step-small); margin-top: 12px; }
+  @media (max-width: 860px) { footer .cols { grid-template-columns: 1fr 1fr; row-gap: 32px; } }
+
+  /* ---------- entradas ---------- */
+  .js .reveal > * { opacity: 0; transform: translateY(24px); }
+  .js .reveal.in > * { opacity: 1; transform: none; transition: opacity 600ms var(--ease-out), transform 600ms var(--ease-out); }
+  .js .reveal.in > *:nth-child(2) { transition-delay: 80ms; }
+  .js .reveal.in > *:nth-child(3) { transition-delay: 160ms; }
+  .js .reveal.in > *:nth-child(4) { transition-delay: 240ms; }
+  .js .hero h1 .line > span { transform: translateY(105%); }
+  .js .hero.ready h1 .line > span { transform: none; transition: transform 900ms var(--ease-out); }
+  .js .hero.ready h1 .line:nth-child(2) > span { transition-delay: 110ms; }
+  .js .hero .hero-side, .js .hero .hero-figure { opacity: 0; transform: translateY(24px); }
+  .js .hero.ready .hero-side, .js .hero.ready .hero-figure {
+    opacity: 1; transform: none; transition: opacity 700ms var(--ease-out) 450ms, transform 700ms var(--ease-out) 450ms;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-figure img, .scene .waves-move { animation: none; }
+    .js .reveal > *, .js .hero h1 .line > span, .js .hero .hero-side, .js .hero .hero-figure { transform: none !important; }
+    .js .reveal.in > *, .js .hero.ready .hero-side, .js .hero.ready .hero-figure { transition: opacity 300ms ease; }
+    .result-enter { animation: result-fade 200ms ease both; }
+    @keyframes result-fade { from { opacity: 0; } }
+  }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
+<script>document.documentElement.classList.add("js");</script>
 </head>
 <body>
-<main>
-  <h1>Detector de phishing por domínio</h1>
-  <p class="lead">Cole um link suspeito. Um modelo de aprendizado de máquina avalia apenas o
-    <strong>domínio</strong>, aqui no seu navegador: o endereço não é aberto, enviado nem armazenado.</p>
+<div class="footer-wrap">
+<div class="page">
 
-  <form id="form" autocomplete="off">
-    <label for="url" class="visually-hidden" hidden>URL para analisar</label>
-    <input id="url" name="url" type="text" inputmode="url" spellcheck="false"
-           placeholder="ex.: https://atualizacao-cadastral-banco.com/login" aria-label="URL para analisar">
-    <button id="submit" type="submit" disabled>Carregando modelo…</button>
-  </form>
-  <div class="examples" id="examples"><span>Exemplos:</span></div>
+<header class="nav">
+  <a class="wordmark" href="#topo">Phishing-IA</a>
+  <nav aria-label="Seções">
+    <ul>
+      <li><a href="#como">Como pesca</a></li>
+      <li><a href="#iscas">Iscas</a></li>
+      <li><a href="#lago">O lago viciado</a></li>
+      <li><a href="#duvidas">Dúvidas</a></li>
+    </ul>
+  </nav>
+  <a class="btn" href="#lancar">Analisar um link</a>
+</header>
 
-  <section id="result" class="card" hidden aria-live="polite"></section>
-
-  <h2>Desempenho no teste reservado</h2>
-  <dl id="metrics"></dl>
-  <p class="small" id="metrics-note"></p>
-
-  <h2>Como funciona</h2>
-  <ul>
-    <li>O link é reduzido ao domínio registrável (ex.: <code>login.banco.com.br/x</code> → <code>banco.com.br</code>).</li>
-    <li>Domínios entre os 10 mil mais acessados da <a href="https://tranco-list.eu/">lista Tranco</a> são reconhecidos sem passar pelo modelo.</li>
-    <li>Os demais viram n-gramas de caracteres (TF-IDF) e uma regressão logística calcula o score. Os trechos destacados são os que mais pesaram.</li>
-  </ul>
-
-  <h2>Limitações</h2>
-  <ul>
-    <li>Triagem educacional: não substitui navegador, antivírus ou bom senso. Um domínio "legítimo" pode hospedar golpe, e o contrário também.</li>
-    <li>O modelo só vê o texto do domínio; não consulta DNS, certificado nem o conteúdo da página.</li>
-    <li>Domínios curtos ou de marcas pouco conhecidas costumam gerar falsos alertas. O score não é uma probabilidade calibrada.</li>
-  </ul>
-
-  <footer class="small">
-    Projeto acadêmico — IFSC, Introdução à Ciência de Dados. Código MIT no
-    <a href="https://github.com/ifsc-sj-projetos-ia/phishing-IA">GitHub</a>.
-    Dados: <a href="https://archive.ics.uci.edu/dataset/967/phiusil-phishing-url-dataset">PhiUSIIL (UCI 967, CC BY 4.0)</a>
-    e <a href="https://tranco-list.eu/">Tranco</a>.
-  </footer>
-</main>
-
-<script type="module">
-import { prepareModel, analyze } from "./detector.mjs";
-
-const EXAMPLES = ["caixa-fgts-saque.online", "appleid-verify-login.com",
-  "https://www.wikipedia.org/wiki/Phishing", "ifsc.edu.br", "nubank.com.br"];
-const form = document.getElementById("form");
-const input = document.getElementById("url");
-const submit = document.getElementById("submit");
-const result = document.getElementById("result");
-const percent = (value) => `${(value * 100).toFixed(1)}%`;
-const escape = (text) => text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-let model;
-
-for (const example of EXAMPLES) {
-  const chip = document.createElement("button");
-  chip.type = "button";
-  chip.textContent = example;
-  chip.addEventListener("click", () => { input.value = example; form.requestSubmit(); });
-  document.getElementById("examples").append(chip);
-}
-
-function render(output) {
-  result.hidden = false;
-  if (output.error) {
-    result.innerHTML = `<span class="verdict error">URL inválida</span><p class="domain">${escape(output.error)}</p>`;
-    return;
-  }
-  const domainLine = `<p class="domain">Domínio analisado: <code>${escape(output.domain)}</code></p>`;
-  if (output.known) {
-    result.innerHTML = `<span class="verdict known">Domínio popular conhecido</span>${domainLine}
-      <p class="small">Está entre os 10 mil domínios mais acessados (Tranco). Ainda assim, confira se o
-      endereço é exatamente o esperado: golpes costumam imitar estes nomes.</p>`;
-    return;
-  }
-  const top = output.contributions.slice(0, 8).map((item) =>
-    `<span class="gram ${item.contribution > 0 ? "up" : "down"}" title="${item.contribution.toFixed(3)}">${escape(item.ngram)}</span>`).join("");
-  result.innerHTML = `
-    <span class="verdict ${output.phishing ? "phishing" : "legit"}">${output.phishing ? "Possível phishing" : "Provavelmente legítimo"}</span>
-    ${domainLine}
-    <div class="meter" role="img" aria-label="Score ${percent(output.score)}">
-      <div class="fill" style="width:${percent(output.score)}"></div>
-      <div class="mark" style="left:${percent(model.threshold)}" title="Limiar"></div>
+<main id="topo">
+  <section class="hero" aria-labelledby="titulo">
+    <h1 id="titulo"><span class="line"><span>Não morda</span></span><span class="line"><span>a isca</span></span></h1>
+    <figure class="hero-figure">
+      <img src="assets/mosca-shannon.jpg" width="1600" height="966" fetchpriority="high"
+           alt="Gravura colorida de 1850 de uma mosca de pesca de penas amarelas e azuis presa a um anzol">
+    </figure>
+    <div class="hero-side left">
+      <p>Detector de phishing por domínio. Cole um link suspeito e um modelo de aprendizado de máquina diz se ele tem cara de golpe, aqui no seu navegador.</p>
+      <a class="btn" href="#lancar">Lançar um link</a>
     </div>
-    <div class="meter-labels"><span>legítimo</span><span>score ${percent(output.score)} · limiar ${percent(model.threshold)}</span><span>phishing</span></div>
-    <p class="small" style="margin-top:16px">Trechos que mais pesaram (<span style="color:var(--danger)">vermelho</span> = suspeito,
-      <span style="color:var(--ok)">verde</span> = legítimo):</p>
-    <div class="grams">${top}</div>`;
-}
+    <div class="hero-side right">
+      <p><strong>Treinado com 217.983 domínios.</strong> O link não é aberto, enviado nem guardado.</p>
+      <p class="hero-caption">Mosca de salmão “The Shannon”, gravura de 1850: bonita por fora, anzol por dentro.</p>
+    </div>
+  </section>
 
-form.addEventListener("submit", (event) => {
-  event.preventDefault();
-  try { render(analyze(model, input.value)); } catch (error) { render({ error: error.message }); }
-});
+  <section class="lake" id="lancar" aria-labelledby="lancar-titulo">
+    <div class="wrap grid">
+      <div class="lake-head reveal">
+        <h2 id="lancar-titulo">Lance o link</h2>
+        <p>O modelo olha só o domínio. Se o score passar da linha pontilhada, a 60% de profundidade, a boia afunda: algo mordeu.</p>
+        <form class="cast-form" id="form" autocomplete="off">
+          <label for="url">Link suspeito</label>
+          <div class="cast-row">
+            <input id="url" name="url" type="text" inputmode="url" spellcheck="false"
+                   placeholder="atualizacao-cadastral-banco.com/login">
+            <button class="btn" id="submit" type="submit" disabled>Carregando…</button>
+          </div>
+          <div class="examples" id="examples"><p>Ou experimente uma destas iscas:</p></div>
+        </form>
+      </div>
 
-try {
-  const response = await fetch("./model.json");
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  model = prepareModel(await response.json());
-  const s = model.summary;
-  document.getElementById("metrics").innerHTML = [["F1 (phishing)", s.f1], ["Precisão", s.precision],
-    ["Recall", s.recall], ["ROC-AUC", s.roc_auc]]
-    .map(([label, value]) => `<div><dt>${label}</dt><dd>${value.toFixed(2).replace(".", ",")}</dd></div>`).join("");
-  document.getElementById("metrics-note").textContent =
-    `${s.model}, treinado com ${s.train_domains.toLocaleString("pt-BR")} domínios. ` +
-    "Sem o atalho de formatação da base original; detalhes no README.";
-  submit.disabled = false;
-  submit.textContent = "Analisar";
-} catch (error) {
-  submit.textContent = "Modelo indisponível";
-  render({ error: `Não foi possível carregar o modelo (${error.message}).` });
-}
-</script>
+      <div class="lake-stage reveal">
+        <svg class="scene" id="scene" viewBox="0 0 800 440" role="img" aria-labelledby="scene-title" data-ui>
+          <title id="scene-title">Vara de pesca lançando a boia num lago; a profundidade do anzol mostra o score</title>
+          <rect class="water" x="0" y="200" width="800" height="240"/>
+          <g class="waves-move">
+            <path class="wave" d="M0 230 q20 -8 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0"/>
+            <path class="wave" d="M0 380 q20 -8 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0"/>
+          </g>
+          <line class="threshold" x1="300" y1="318" x2="740" y2="318"/>
+          <text class="label-accent" x="300" y="306">limiar 60%: abaixo daqui, fisgou</text>
+          <text x="742" y="222">0%</text>
+          <text x="724" y="430">100%</text>
+          <path d="M0 200 L170 200 L130 440 L0 440 Z" fill="#2b2f24"/>
+          <path class="line" id="line-air" d=""/>
+          <path class="line" id="line-water" d=""/>
+          <g id="rod">
+            <line class="rod" x1="70" y1="215" x2="250" y2="40" stroke-width="7"/>
+            <line class="rod" x1="250" y1="40" x2="288" y2="4" stroke-width="3"/>
+            <circle cx="100" cy="186" r="13" fill="#3a4049" stroke="#d9dde2" stroke-width="3"/>
+          </g>
+          <ellipse class="ripple" id="ripple" cx="0" cy="0" rx="34" ry="8"/>
+          <g id="hook">
+            <path d="M0 -10 V6 a6 6 0 1 1 -12 0" fill="none" stroke="#dae436" stroke-width="3" stroke-linecap="round"/>
+          </g>
+          <g id="bobber">
+            <line x1="0" y1="-26" x2="0" y2="14" stroke="#1c2025" stroke-width="3"/>
+            <ellipse cx="0" cy="-2" rx="9" ry="14" fill="#f3f3f3"/>
+            <path d="M-9 -2 a9 14 0 0 1 18 0 Z" fill="#ff5b3a"/>
+          </g>
+          <g class="marker" id="marker">
+            <line x1="740" y1="0" x2="752" y2="0" stroke="#dae436" stroke-width="3" id="marker-tick"/>
+            <text class="label-accent" x="560" y="0" id="marker-text" text-anchor="end"></text>
+          </g>
+        </svg>
+        <div class="result" id="result" aria-live="polite" data-kind="idle">
+          <h3>Linha na água</h3>
+          <p class="muted">O resultado aparece aqui quando a linha volta.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="how wrap" id="como" aria-labelledby="como-titulo">
+    <div class="grid">
+      <div class="how-head reveal">
+        <h2 id="como-titulo">Como a pesca funciona</h2>
+        <p>Um link é texto. O modelo joga fora tudo o que a base de treino deixava “viciado” e fica só com o domínio. Depois, procura nele os pedaços de letras que mais aparecem em golpes.</p>
+      </div>
+      <figure class="how-figure reveal">
+        <img src="assets/anzois.jpg" width="1600" height="966" loading="lazy" alt="Prancha de 1850 com dez anzóis desenhados lado a lado, do maior ao menor">
+        <figcaption>Anzóis numerados, prancha de 1850. O modelo também separa o que interessa por tamanho: pedaços de 2 a 5 letras.</figcaption>
+      </figure>
+      <div class="flow reveal" aria-hidden="true">
+        <svg id="flow" viewBox="0 0 1200 260"></svg>
+      </div>
+      <div class="flow-text reveal">
+        <div>
+          <h3>Isca</h3>
+          <p>Caminho, parâmetros e o prefixo www ficam de fora: o link <code>login.caixa-fgts-saque.online/x</code> vira só o domínio registrável, <code>caixa-fgts-saque.online</code>, que é o que o modelo analisa.</p>
+        </div>
+        <div>
+          <h3>Anzol</h3>
+          <p>O domínio é cortado em 50 mil pedaços possíveis de 2 a 5 letras, como <code>-fg</code>, <code>saq</code> e <code>.on</code>, pesados pela raridade (TF-IDF).</p>
+        </div>
+        <div>
+          <h3>Boia</h3>
+          <p>Uma regressão logística soma os pesos e dá o score. Passou de 60%, fisgou. Domínios entre os 10 mil mais acessados nem entram na água.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tackle wrap" id="iscas" aria-labelledby="iscas-titulo">
+    <div class="grid">
+      <div class="tackle-head reveal">
+        <h2 id="iscas-titulo">A caixa de iscas</h2>
+        <p>Os pedaços de domínio que mais pesaram no modelo treinado, com o peso de cada um. Os golpes preferem extensões que já foram gratuitas e descartáveis; governo e universidades puxam para o lado seguro.</p>
+      </div>
+      <figure class="tackle-figure reveal">
+        <img src="assets/caixa-iscas.jpg" width="1600" height="1415" loading="lazy" alt="Caixa de espuma amarela com fileiras de pequenas iscas metálicas de pesca no gelo">
+      </figure>
+    </div>
+    <table class="lineup reveal">
+      <caption class="sr-only">N-gramas com maior peso no modelo</caption>
+      <tbody>
+        <tr><th colspan="3" scope="colgroup">Puxam para phishing</th></tr>
+        <tr><td>.ga</td><td>domínio que era gratuito (Gabão)</td><td>+6,5</td></tr>
+        <tr><td>.cf</td><td>domínio que era gratuito (Rep. Centro-Africana)</td><td>+5,5</td></tr>
+        <tr><td>.ml</td><td>domínio que era gratuito (Mali)</td><td>+5,1</td></tr>
+        <tr><td>começa com 0</td><td>nome iniciado por número</td><td>+4,9</td></tr>
+        <tr><td>nft</td><td>golpes de criptoativos</td><td>+3,6</td></tr>
+        <tr><td>.gq</td><td>domínio que era gratuito (Guiné Equatorial)</td><td>+3,5</td></tr>
+        <tr><td>.tk</td><td>domínio que era gratuito (Tokelau)</td><td>+3,5</td></tr>
+        <tr><td>começa com is-</td><td>nomes como is-secure, is-verified</td><td>+3,4</td></tr>
+        <tr><td>.top</td><td>domínio barato e genérico</td><td>+3,3</td></tr>
+      </tbody>
+      <tbody>
+        <tr><th colspan="3" scope="colgroup">Puxam para legítimo</th></tr>
+        <tr><td>.go</td><td>início de .gov, .gob e similares</td><td>−6,2</td></tr>
+        <tr><td>.gov</td><td>governo</td><td>−3,8</td></tr>
+        <tr><td>.edu</td><td>educação</td><td>−2,9</td></tr>
+        <tr><td>.jp</td><td>Japão</td><td>−2,7</td></tr>
+        <tr><td>.ie</td><td>Irlanda</td><td>−2,7</td></tr>
+        <tr><td>.ca</td><td>Canadá</td><td>−2,6</td></tr>
+        <tr><td>.or</td><td>início de .org</td><td>−2,4</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="rigged wrap" id="lago" aria-labelledby="lago-titulo">
+    <div class="tiles">
+      <div class="tile big tile-clip reveal">
+        <span class="figure">0,83</span>
+        <p>F1 do primeiro modelo, lendo a URL inteira. Parecia ótimo, mas aprendia o formato, não o golpe.</p>
+      </div>
+      <div class="rigged-head reveal">
+        <h2 id="lago-titulo">O lago estava viciado</h2>
+        <p>Na base pública usada, 100% dos sites legítimos eram escritos como <strong>https://www.domínio</strong>, sem nada depois. Só 41% dos golpes começavam com <strong>www</strong>. Qualquer modelo aprende esse atalho.</p>
+      </div>
+      <div class="tile mid tile-clip reveal">
+        <span class="figure">0,75</span>
+        <p>Uma regra de uma linha, sem IA: “sem www. é golpe”.</p>
+      </div>
+      <div class="tile low tile-clip reveal">
+        <span class="figure">0,55</span>
+        <p>F1 honesto, olhando só o domínio. É o modelo desta página.</p>
+      </div>
+    </div>
+    <div class="pair reveal">
+      <figure>
+        <img src="assets/salmao-gravura.jpg" width="1600" height="966" loading="lazy" alt="Gravura de 1850 com dois salmões jovens nadando para a esquerda">
+        <figcaption>O peixe de verdade: um domínio legítimo.</figcaption>
+      </figure>
+      <figure>
+        <img src="assets/isca-peixe.jpg" width="1600" height="639" loading="lazy" alt="Isca artificial de borracha em forma de peixe azul e prateado sobre uma pedra">
+        <figcaption>A isca que imita o peixe: um domínio de golpe que imita uma marca.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="faq" id="duvidas" aria-labelledby="duvidas-titulo">
+    <div class="band intro reveal">
+      <h2 id="duvidas-titulo">Onde o anzol não alcança</h2>
+      <figure>
+        <img src="assets/boia.jpg" width="1600" height="1200" loading="lazy" alt="Boia de pesca branca e vermelha deitada sobre uma pedra">
+      </figure>
+    </div>
+    <div class="band grid reveal">
+      <h3 class="q">O que acontece com o link que eu colo?</h3>
+      <p class="a">Nada sai do seu computador. A página baixa o modelo uma vez e calcula tudo localmente. O link não é aberto, e o caminho e os parâmetros, onde costumam estar tokens e dados pessoais, são descartados antes da análise.</p>
+    </div>
+    <div class="band grid reveal">
+      <h3 class="q">Por que confiar num F1 de 0,55?</h3>
+      <p class="a">Porque é o número honesto. O 0,83 do primeiro modelo media o atalho do <strong>www.</strong>. Olhando só o domínio, o modelo acerta 57% dos alertas que dá e encontra 53% dos golpes do teste. Serve para desconfiar, não para decidir sozinho.</p>
+    </div>
+    <div class="band grid reveal">
+      <h3 class="q">Por que um site famoso pode ser acusado?</h3>
+      <p class="a">Pelo texto, <strong>instagram.com</strong> e <strong>gmail.com</strong> se parecem com nomes curtos e inventados. Por isso a página consulta antes a lista Tranco dos 10 mil domínios mais acessados. Mesmo assim, 17% dos domínios populares fora dessa lista ainda recebem alerta indevido.</p>
+    </div>
+    <div class="band grid reveal">
+      <h3 class="q">É justo com sites pequenos?</h3>
+      <p class="a">Nem sempre. Os exemplos legítimos vieram de rankings de popularidade, então o modelo tende a desconfiar de sites novos, pequenos ou de países pouco representados. Um comércio local pode ser acusado sem motivo.</p>
+    </div>
+    <div class="band grid reveal">
+      <h3 class="q">E um golpe hospedado num site legítimo?</h3>
+      <p class="a">Passa despercebido. O modelo só lê o domínio: uma página falsa no Google Sites ou num site invadido herda a reputação do domínio que a hospeda. A base também é histórica, e os golpes mudam.</p>
+    </div>
+    <div class="band grid reveal">
+      <h3 class="q">Posso usar para bloquear links?</h3>
+      <p class="a">Não. É uma triagem educacional, feita para um projeto de Ciência de Dados. Na dúvida, não clique: digite o endereço do banco ou da loja você mesmo, ou confirme por outro canal.</p>
+    </div>
+  </section>
+</main>
+</div>
+
+<footer>
+  <div class="cols">
+    <ul>
+      <li>Projeto</li>
+      <li>IFSC — Introdução à Ciência de Dados</li>
+      <li>Victor Lacerda e Lucas de Leon</li>
+      <li>2026</li>
+    </ul>
+    <ul>
+      <li>Navegação</li>
+      <li><a href="#lancar">Analisar um link</a></li>
+      <li><a href="#como">Como pesca</a></li>
+      <li><a href="#lago">O lago viciado</a></li>
+    </ul>
+    <ul>
+      <li>Código</li>
+      <li><a href="https://github.com/ifsc-sj-projetos-ia/phishing-IA">Repositório no GitHub</a></li>
+      <li><a href="https://colab.research.google.com/github/ifsc-sj-projetos-ia/phishing-IA/blob/main/notebooks/phishing_colab.ipynb">Notebook no Colab</a></li>
+      <li><a href="https://github.com/ifsc-sj-projetos-ia/phishing-IA/blob/main/docs/relatorio.md">Relatório e ética</a></li>
+    </ul>
+    <ul>
+      <li>Dados</li>
+      <li><a href="https://archive.ics.uci.edu/dataset/967/phiusil-phishing-url-dataset">PhiUSIIL, UCI 967 (CC BY 4.0)</a></li>
+      <li><a href="https://tranco-list.eu/list/JZYLY/1000000">Lista Tranco JZYLY</a></li>
+      <li>Código sob licença MIT</li>
+    </ul>
+  </div>
+  <p class="credits">Imagens: gravuras de <a href="https://commons.wikimedia.org/wiki/File:The_book_of_the_salmon;_in_two_parts..._Usefully_illustrated_with_numerous_coloured_engravings_of_salmon-flies,_and_salmon-fry_(1850)_(20405771061).jpg">“The book of the salmon”</a> (<a href="https://commons.wikimedia.org/wiki/File:The_book_of_the_salmon;_in_two_parts..._Usefully_illustrated_with_numerous_coloured_engravings_of_salmon-flies,_and_salmon-fry_(1850)_(20373369316).jpg">salmões</a>, <a href="https://commons.wikimedia.org/wiki/File:The_book_of_the_salmon_(Plate-_Figs.)_BHL6311686.jpg">anzóis</a>), Edward Fitzgibbon e Andrew Young, 1850, domínio público, via Wikimedia Commons; <a href="https://commons.wikimedia.org/w/index.php?curid=49737091">“Fishing float”</a> de Santeri Viinamäki, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; <a href="https://commons.wikimedia.org/w/index.php?curid=170631213">“Bluefox Vibrotail jig fishing lure”</a> e <a href="https://commons.wikimedia.org/w/index.php?curid=170699848">“Selection of Mormyshka fishing lures”</a> de R. Henrik Nilsson, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, via Wikimedia Commons.</p>
+  <div>
+    <svg class="mark" viewBox="0 0 640 92" role="img" aria-label="Phishing-IA"><text x="0" y="86" textLength="640" lengthAdjust="spacingAndGlyphs">PHISHING-IA</text></svg>
+    <p class="legal">Triagem educacional. Não substitui navegador, antivírus ou bom senso.</p>
+  </div>
+</footer>
+</div>
+
+<script type="module" src="app.mjs"></script>
 </body>
 </html>

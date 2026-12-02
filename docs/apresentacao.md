@@ -10,7 +10,7 @@ Mostramos como descobrimos isso e o que construímos no lugar."*
 
 ## 1. Pitch: problema e motivação (2 min)
 
-**Slide 1, título:** Detector de phishing por domínio · Victor Lacerda e Lucas · IFSC
+**Slide 1, título:** Detector de phishing por domínio · Victor Lacerda e Lucas de Leon · IFSC
 
 **Slide 2, o problema**
 - Mostrar 3 links reais no estilo de golpe brasileiro: `caixa-fgts-saque.online`,
@@ -41,20 +41,28 @@ Mostramos como descobrimos isso e o que construímos no lugar."*
 
 ## 3. Demonstração (5 min)
 
-Abrir <https://ifsc-sj-projetos-ia.github.io/phishing-IA/> e seguir esta ordem:
+Abrir <https://ifsc-sj-projetos-ia.github.io/phishing-IA/>. A página "veste" o
+detector de clube de pesca: a mosca de pesca de 1850 no topo é a metáfora
+(bonita por fora, anzol por dentro).
 
-| # | Entrada | Resultado esperado | O que falar |
+**Como ler a cena:** ao clicar em "Lançar", a vara arremessa, a boia cai no lago
+e o anzol afunda até a profundidade do score. A linha pontilhada a 60% é o
+limiar: se o anzol passar dela, a boia mergulha ("fisgou"). Depois a linha é
+recolhida e o resultado aparece embaixo.
+
+| # | Entrada (botões de exemplo) | Resultado esperado | O que falar |
 | - | --- | --- | --- |
-| 1 | `caixa-fgts-saque.online` | Possível phishing (≈97%) | Mostrar os trechos em vermelho |
-| 2 | `appleid-verify-login.com` | Possível phishing (≈99%) | Marca + "verify/login" |
-| 3 | `https://www.wikipedia.org/wiki/Phishing` | Domínio popular conhecido | Caminho ignorado; lista de reputação |
-| 4 | `ifsc.edu.br` | Provavelmente legítimo (≈11%) | `.edu` puxa para legítimo |
-| 5 | `paypal.com.secure-login.xyz` | Possível phishing; domínio `secure-login.xyz` | Truque clássico: a marca está no subdomínio |
-| 6 | `ftp://exemplo.com` | URL inválida | Validação de entrada |
+| 1 | `caixa-fgts-saque.online` | Fisgou: possível phishing (≈97%) | Mostrar o anzol afundando e os pedaços em laranja |
+| 2 | `appleid-verify-login.com` | Fisgou (≈99%) | Marca + "verify/login" |
+| 3 | `https://www.wikipedia.org/wiki/Phishing` | Águas conhecidas | Caminho ignorado; lista de reputação Tranco |
+| 4 | `ifsc.edu.br` | Água limpa: provavelmente legítimo (≈11%) | O anzol para acima da linha; `.edu` puxa para legítimo |
+| 5 | `paypal.com.secure-login.xyz` | Fisgou; domínio `secure-login.xyz` | Truque clássico: a marca está no subdomínio |
+| 6 | `ftp://exemplo.com` (digitar) | A linha enroscou (URL inválida) | Validação de entrada; a vara só treme |
 
+- Rolar a página e mostrar "A caixa de iscas" (pesos reais do modelo) e "O lago estava viciado" (0,83 → 0,75 → 0,55): é o resumo visual da seção 4.
 - Reforçar: nada sai do navegador, porque a página carrega o modelo (`model.json`) e calcula localmente.
 - Opcional, se houver tempo: abrir o notebook no Colab e mostrar a tabela de comparação.
-- **Plano B, sem internet:** rodar `python -m http.server -d docs 8000` antes da aula e ter screenshots prontos.
+- **Plano B, sem internet:** rodar `python -m http.server -d docs 8000` antes da aula e ter screenshots prontos. As fontes vêm do Google Fonts; sem internet, a página usa uma fonte do sistema.
 
 ## 4. Resultados, lições e próximos passos (3 min)
 

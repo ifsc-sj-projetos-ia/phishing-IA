@@ -122,7 +122,8 @@ Se a API da UCI falhar, baixe o CSV oficial e use
     src/preprocess.py    limpeza, split agrupado por domínio e base de domínios
     src/train.py         experimentos, ajuste de limiar e exportação para a web
     src/evaluate.py      métricas e figuras
-    docs/                página do GitHub Pages (index.html, detector.mjs, model.json)
+    docs/                página do GitHub Pages: index.html, app.mjs (interface e animação),
+                         detector.mjs (inferência), model.json, assets/ (gravuras e fotos)
     notebooks/           notebook executável no Colab
     reports/             resultados agregados e figuras
     docs/relatorio.md    escopo, requisitos e análise ética
@@ -140,6 +141,6 @@ legítimos. A análise ética completa está em [docs/relatorio.md](docs/relator
 
 ## Autores e licença
 
-Victor Lacerda e Lucas — IFSC, 2026. Código sob [MIT](LICENSE). Os dados mantêm
+Victor Lacerda e Lucas de Leon — IFSC, 2026. Código sob [MIT](LICENSE). Os dados mantêm
 suas próprias licenças (PhiUSIIL: CC BY 4.0; Tranco: citar Le Pochat et al.,
 2019).
