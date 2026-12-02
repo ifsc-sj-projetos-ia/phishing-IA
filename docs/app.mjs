@@ -88,7 +88,7 @@ function showMarker(score) {
   scene.markerTick.setAttribute("y1", y);
   scene.markerTick.setAttribute("y2", y);
   scene.markerText.setAttribute("x", 732);
-  scene.markerText.setAttribute("y", y - 10);
+  scene.markerText.setAttribute("y", y < 250 ? y + 26 : y - 10); // perto do topo, desce para não cobrir o rótulo 0%
   scene.markerText.textContent = `score ${percent(score)}`;
   scene.marker.classList.add("on");
 }
