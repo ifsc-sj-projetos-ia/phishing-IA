@@ -58,6 +58,20 @@ o atalho da fonte: todas as URLs legítimas têm `www.` e nenhuma tem caminho
 (veja reports/figures/shortcut_formatting.png). O domínio passa por um TF-IDF de
 n-gramas de 2 a 5 caracteres (analisador `char_wb`, 50 mil termos).
 
+## O que chega à página
+
+A página publicada carrega só `docs/model.json`, gerado por `python -m src.train`.
+Ele contém os pesos do modelo (vocabulário de 50 mil n-gramas, IDF, coeficientes,
+intercepto e limiar de 0,6), as regras de sufixo público para extrair o domínio
+e a lista de reputação (9.773 domínios do top 10 mil da Tranco, após as
+exclusões acima). Nenhuma URL da PhiUSIIL vai para o navegador.
+
+O número "Treinado com 217.983 domínios" exibido na página é o `final_domains`
+de `reports/results/data_audit.json`: 175.389 domínios da PhiUSIIL mais 42.594
+da Tranco. As fontes e licenças dos dados também são citadas no rodapé da página.
+A página apresenta só o modelo final; o experimento 1, abaixo, fica documentado
+aqui, no README, no relatório e no notebook.
+
 ## Características lexicais (experimento 1)
 
 Os 18 sinais abaixo são calculados por src/features.py e usados no experimento
