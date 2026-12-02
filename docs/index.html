@@ -189,7 +189,7 @@
   .how-head p { margin-top: 24px; max-width: 46ch; }
   .how-figure { grid-column: 7 / span 6; align-self: end; }
   .how-figure img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: 50% 40%; }
-  .how-figure figcaption, .pair figcaption { font-size: var(--step-small); color: var(--muted); margin-top: 8px; }
+  .how-figure figcaption { font-size: var(--step-small); color: var(--muted); margin-top: 8px; }
   .flow { grid-column: 1 / -1; margin-top: 64px; }
   .flow svg { width: 100%; height: auto; display: block; }
   .flow-text { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 32px; }
@@ -229,30 +229,6 @@
     .lineup tbody th { grid-column: 1 / -1; }
     .lineup td:first-child { width: auto; }
     .lineup td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
-  }
-
-  /* ---------- o lago viciado ---------- */
-  .rigged { padding-block: clamp(120px, 14vw, 220px) 0; }
-  .tiles { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 8px; align-items: start; }
-  .tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; padding: 28px; }
-  .tile .figure { font: 800 clamp(4.5rem, 2.6rem + 6vw, 7.5rem)/0.85 var(--display); }
-  .tile p { max-width: 30ch; }
-  .tile.big { grid-column: 1 / span 6; grid-row: 1 / span 2; min-height: 70vh; background: var(--accent); color: var(--accent-ink); }
-  .tile.mid { grid-column: 7 / span 3; grid-row: 2; min-height: 44vh; background: var(--paper); color: var(--paper-ink); margin-top: 14vh; }
-  .tile.low { grid-column: 10 / span 3; grid-row: 2; min-height: 34vh; background: var(--surface-2); margin-top: 26vh; }
-  .rigged-head { grid-column: 7 / span 6; grid-row: 1; padding: 0 0 32px 16px; align-self: end; }
-  .rigged-head h2 { font-size: var(--step-head); }
-  .rigged-head p { margin-top: 20px; max-width: 46ch; }
-  .tile-clip { clip-path: polygon(0 0, calc(100% - 44px) 0, 100% 44px, 100% 100%, 0 100%); }
-  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-  .pair img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
-  .pair figure { margin: 0; }
-  @media (max-width: 860px) {
-    .tile.big, .tile.mid, .tile.low, .rigged-head { grid-column: 1 / -1; grid-row: auto; margin-top: 8px; min-height: 0; }
-    .rigged-head { padding: 40px 0 24px; }
-    .tile.big { min-height: 56vw; }
-    .tile .figure { font-size: 18vw; }
-    .pair { grid-template-columns: 1fr; }
   }
 
   /* ---------- perguntas ---------- */
@@ -339,7 +315,6 @@
     <ul>
       <li><a href="#como">Como pesca</a></li>
       <li><a href="#iscas">Iscas</a></li>
-      <li><a href="#lago">O lago viciado</a></li>
       <li><a href="#duvidas">Dúvidas</a></li>
     </ul>
   </nav>
@@ -431,7 +406,7 @@
     <div class="grid">
       <div class="how-head reveal">
         <h2 id="como-titulo">Como a pesca funciona</h2>
-        <p>Um link é texto. O modelo joga fora tudo o que a base de treino deixava “viciado” e fica só com o domínio. Depois, procura nele os pedaços de letras que mais aparecem em golpes.</p>
+        <p>Um link é texto. O modelo fica só com o domínio e procura nele os pedaços de letras que mais aparecem em golpes.</p>
       </div>
       <figure class="how-figure reveal">
         <img src="assets/anzois.jpg" width="1600" height="966" loading="lazy" alt="Prancha de 1850 com dez anzóis desenhados lado a lado, do maior ao menor">
@@ -494,37 +469,6 @@
     </table>
   </section>
 
-  <section class="rigged wrap" id="lago" aria-labelledby="lago-titulo">
-    <div class="tiles">
-      <div class="tile big tile-clip reveal">
-        <span class="figure">0,83</span>
-        <p>F1 do primeiro modelo, lendo a URL inteira. Parecia ótimo, mas aprendia o formato, não o golpe.</p>
-      </div>
-      <div class="rigged-head reveal">
-        <h2 id="lago-titulo">O lago estava viciado</h2>
-        <p>Na base pública usada, 100% dos sites legítimos eram escritos como <strong>https://www.domínio</strong>, sem nada depois. Só 41% dos golpes começavam com <strong>www</strong>. Qualquer modelo aprende esse atalho.</p>
-      </div>
-      <div class="tile mid tile-clip reveal">
-        <span class="figure">0,75</span>
-        <p>Uma regra de uma linha, sem IA: “sem www. é golpe”.</p>
-      </div>
-      <div class="tile low tile-clip reveal">
-        <span class="figure">0,55</span>
-        <p>F1 honesto, olhando só o domínio. É o modelo desta página.</p>
-      </div>
-    </div>
-    <div class="pair reveal">
-      <figure>
-        <img src="assets/salmao-gravura.jpg" width="1600" height="966" loading="lazy" alt="Gravura de 1850 com dois salmões jovens nadando para a esquerda">
-        <figcaption>O peixe de verdade: um domínio legítimo.</figcaption>
-      </figure>
-      <figure>
-        <img src="assets/isca-peixe.jpg" width="1600" height="639" loading="lazy" alt="Isca artificial de borracha em forma de peixe azul e prateado sobre uma pedra">
-        <figcaption>A isca que imita o peixe: um domínio de golpe que imita uma marca.</figcaption>
-      </figure>
-    </div>
-  </section>
-
   <section class="faq" id="duvidas" aria-labelledby="duvidas-titulo">
     <div class="band intro reveal">
       <h2 id="duvidas-titulo">Onde o anzol não alcança</h2>
@@ -539,9 +483,9 @@
         <p>A página baixa o modelo uma vez e calcula tudo localmente. O link não é aberto, e o caminho e os parâmetros, onde costumam estar tokens e dados pessoais, são descartados antes da análise.</p>
       </li>
       <li class="answer">
-        <h3>Por que confiar num F1 de 0,55?</h3>
-        <p class="verdict">Porque é o número honesto.</p>
-        <p>O 0,83 do primeiro modelo media o atalho do <strong>www</strong>. Olhando só o domínio, o modelo acerta 57% dos alertas que dá e encontra 53% dos golpes do teste. Serve para desconfiar, não para decidir sozinho.</p>
+        <h3>Quanto o modelo acerta?</h3>
+        <p class="verdict limit">Pouco mais da metade.</p>
+        <p>No teste, o F1 é 0,55: 57% dos alertas que ele dá são golpes de verdade, e ele encontra 53% dos golpes. Serve para desconfiar, não para decidir sozinho.</p>
       </li>
       <li class="answer">
         <h3>Por que um site famoso pode ser acusado?</h3>
@@ -580,7 +524,7 @@
       <li>Navegação</li>
       <li><a href="#lancar">Analisar um link</a></li>
       <li><a href="#como">Como pesca</a></li>
-      <li><a href="#lago">O lago viciado</a></li>
+      <li><a href="#duvidas">Dúvidas</a></li>
     </ul>
     <ul>
       <li>Código</li>
@@ -595,7 +539,7 @@
       <li>Código sob licença MIT</li>
     </ul>
   </div>
-  <p class="credits">Imagens: gravuras de <a href="https://commons.wikimedia.org/wiki/File:The_book_of_the_salmon;_in_two_parts..._Usefully_illustrated_with_numerous_coloured_engravings_of_salmon-flies,_and_salmon-fry_(1850)_(20405771061).jpg">“The book of the salmon”</a> (<a href="https://commons.wikimedia.org/wiki/File:The_book_of_the_salmon;_in_two_parts..._Usefully_illustrated_with_numerous_coloured_engravings_of_salmon-flies,_and_salmon-fry_(1850)_(20373369316).jpg">salmões</a>, <a href="https://commons.wikimedia.org/wiki/File:The_book_of_the_salmon_(Plate-_Figs.)_BHL6311686.jpg">anzóis</a>), Edward Fitzgibbon e Andrew Young, 1850, domínio público, via Wikimedia Commons; <a href="https://commons.wikimedia.org/w/index.php?curid=49737091">“Fishing float”</a> de Santeri Viinamäki, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; <a href="https://commons.wikimedia.org/w/index.php?curid=170631213">“Bluefox Vibrotail jig fishing lure”</a> e <a href="https://commons.wikimedia.org/w/index.php?curid=170699848">“Selection of Mormyshka fishing lures”</a> de R. Henrik Nilsson, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, via Wikimedia Commons.</p>
+  <p class="credits">Imagens: gravuras de <a href="https://commons.wikimedia.org/wiki/File:The_book_of_the_salmon;_in_two_parts..._Usefully_illustrated_with_numerous_coloured_engravings_of_salmon-flies,_and_salmon-fry_(1850)_(20405771061).jpg">“The book of the salmon”</a> (<a href="https://commons.wikimedia.org/wiki/File:The_book_of_the_salmon_(Plate-_Figs.)_BHL6311686.jpg">anzóis</a>), Edward Fitzgibbon e Andrew Young, 1850, domínio público, via Wikimedia Commons; <a href="https://commons.wikimedia.org/w/index.php?curid=49737091">“Fishing float”</a> de Santeri Viinamäki, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; <a href="https://commons.wikimedia.org/w/index.php?curid=170699848">“Selection of Mormyshka fishing lures”</a> de R. Henrik Nilsson, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, via Wikimedia Commons.</p>
   <div>
     <svg class="mark" viewBox="0 0 640 92" role="img" aria-label="Phishing-IA"><text x="0" y="86" textLength="640" lengthAdjust="spacingAndGlyphs">PHISHING-IA</text></svg>
     <p class="legal">Triagem educacional. Não substitui navegador, antivírus ou bom senso.</p>
